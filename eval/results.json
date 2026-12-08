@@ -1,0 +1,544 @@
+{
+ "GLM-5.3-Flash, current prompt": [
+  {
+   "file": "JamCams_00001.08962.jpg",
+   "pred": "clear",
+   "conf": 0.7,
+   "secs": 2.9
+  },
+  {
+   "file": "JamCams_00001.04275.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.7
+  },
+  {
+   "file": "JamCams_00001.02200.jpg",
+   "pred": "roadworks",
+   "conf": 0.85,
+   "secs": 2.8
+  },
+  {
+   "file": "JamCams_00001.07553.jpg",
+   "pred": "roadworks",
+   "conf": 0.85,
+   "secs": 2.6
+  },
+  {
+   "file": "JamCams_00001.07387.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.5
+  },
+  {
+   "file": "JamCams_00001.02646.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 3.1
+  },
+  {
+   "file": "JamCams_00002.00324.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 2.7
+  },
+  {
+   "file": "JamCams_00001.07380.jpg",
+   "pred": "roadworks",
+   "conf": 0.9,
+   "secs": 2.6
+  },
+  {
+   "file": "JamCams_00001.02252.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.3
+  },
+  {
+   "file": "JamCams_00001.03702.jpg",
+   "pred": "roadworks",
+   "conf": 0.55,
+   "secs": 8.3
+  },
+  {
+   "file": "JamCams_00001.08954.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 4.1
+  },
+  {
+   "file": "JamCams_00001.07350.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.0
+  },
+  {
+   "file": "JamCams_00001.03608.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.5
+  },
+  {
+   "file": "JamCams_00001.08962.jpg",
+   "pred": "roadworks",
+   "conf": 0.6,
+   "secs": 6.6
+  },
+  {
+   "file": "JamCams_00001.04620.jpg",
+   "pred": "clear",
+   "conf": 0.65,
+   "secs": 4.2
+  },
+  {
+   "file": "JamCams_00001.01409.jpg",
+   "pred": "obscured",
+   "conf": 0.95,
+   "secs": 1.8
+  },
+  {
+   "file": "JamCams_00001.04331.jpg",
+   "pred": "clear",
+   "conf": 0.9,
+   "secs": 5.0
+  },
+  {
+   "file": "JamCams_00001.04640.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.2
+  },
+  {
+   "file": "JamCams_00001.04341.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.0
+  },
+  {
+   "file": "JamCams_00001.07591.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.2
+  },
+  {
+   "file": "JamCams_00001.02352.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.9
+  },
+  {
+   "file": "JamCams_00001.04527.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.1
+  },
+  {
+   "file": "JamCams_00001.03705.jpg",
+   "pred": "clear",
+   "conf": 0.9,
+   "secs": 2.3
+  },
+  {
+   "file": "JamCams_00001.01603.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.6
+  },
+  {
+   "file": "JamCams_00002.00362.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.0
+  },
+  {
+   "file": "JamCams_00001.07369.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.7
+  },
+  {
+   "file": "JamCams_00001.09701.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.5
+  }
+ ],
+ "GLM-5.3-Flash, revised prompt": [
+  {
+   "file": "JamCams_00001.08962.jpg",
+   "pred": "clear",
+   "conf": 0.65,
+   "secs": 5.7
+  },
+  {
+   "file": "JamCams_00001.04275.jpg",
+   "pred": "roadworks",
+   "conf": 0.6,
+   "secs": 5.3
+  },
+  {
+   "file": "JamCams_00001.02200.jpg",
+   "pred": "roadworks",
+   "conf": 0.9,
+   "secs": 1.9
+  },
+  {
+   "file": "JamCams_00001.07553.jpg",
+   "pred": "roadworks",
+   "conf": 0.9,
+   "secs": 2.6
+  },
+  {
+   "file": "JamCams_00001.07387.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.8
+  },
+  {
+   "file": "JamCams_00001.02646.jpg",
+   "pred": "clear",
+   "conf": 0.65,
+   "secs": 3.5
+  },
+  {
+   "file": "JamCams_00002.00324.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.4
+  },
+  {
+   "file": "JamCams_00001.07380.jpg",
+   "pred": "roadworks",
+   "conf": 0.95,
+   "secs": 1.9
+  },
+  {
+   "file": "JamCams_00001.02252.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.1
+  },
+  {
+   "file": "JamCams_00001.03702.jpg",
+   "pred": "roadworks",
+   "conf": 0.75,
+   "secs": 2.0
+  },
+  {
+   "file": "JamCams_00001.08954.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.0
+  },
+  {
+   "file": "JamCams_00001.07350.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 4.0
+  },
+  {
+   "file": "JamCams_00001.03608.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.1
+  },
+  {
+   "file": "JamCams_00001.08962.jpg",
+   "pred": "roadworks",
+   "conf": 0.6,
+   "secs": 6.1
+  },
+  {
+   "file": "JamCams_00001.04620.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 3.9
+  },
+  {
+   "file": "JamCams_00001.01409.jpg",
+   "pred": "obscured",
+   "conf": 0.95,
+   "secs": 4.3
+  },
+  {
+   "file": "JamCams_00001.04331.jpg",
+   "pred": "clear",
+   "conf": 0.9,
+   "secs": 2.3
+  },
+  {
+   "file": "JamCams_00001.04640.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.2
+  },
+  {
+   "file": "JamCams_00001.04341.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 1.6
+  },
+  {
+   "file": "JamCams_00001.07591.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.6
+  },
+  {
+   "file": "JamCams_00001.02352.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 2.6
+  },
+  {
+   "file": "JamCams_00001.04527.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 2.6
+  },
+  {
+   "file": "JamCams_00001.03705.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.4
+  },
+  {
+   "file": "JamCams_00001.01603.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.8
+  },
+  {
+   "file": "JamCams_00002.00362.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.1
+  },
+  {
+   "file": "JamCams_00001.07369.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.3
+  },
+  {
+   "file": "JamCams_00001.09701.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.7
+  }
+ ],
+ "Nemotron-3.5-Super-VL, revised prompt": [
+  {
+   "file": "JamCams_00001.08962.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.4
+  },
+  {
+   "file": "JamCams_00001.04275.jpg",
+   "pred": null,
+   "conf": null,
+   "secs": 3.6,
+   "why": {
+    "status": 200,
+    "finish": "length",
+    "content_len": 0,
+    "reasoning_len": 6357,
+    "usage": {
+     "completion_tokens": 1500,
+     "prompt_tokens": 817,
+     "total_tokens": 2317,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1500,
+      "rejected_prediction_tokens": null
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0,
+      "created_cache_tokens": 0,
+      "multimodal_tokens": {
+       "image": 272
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "JamCams_00001.02200.jpg",
+   "pred": "roadworks",
+   "conf": 0.9,
+   "secs": 1.8
+  },
+  {
+   "file": "JamCams_00001.07553.jpg",
+   "pred": "roadworks",
+   "conf": 0.85,
+   "secs": 2.3
+  },
+  {
+   "file": "JamCams_00001.07387.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 3.2
+  },
+  {
+   "file": "JamCams_00001.02646.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 4.2
+  },
+  {
+   "file": "JamCams_00002.00324.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.5
+  },
+  {
+   "file": "JamCams_00001.07380.jpg",
+   "pred": "roadworks",
+   "conf": 0.9,
+   "secs": 2.4
+  },
+  {
+   "file": "JamCams_00001.02252.jpg",
+   "pred": null,
+   "conf": null,
+   "secs": 3.8,
+   "why": {
+    "status": 200,
+    "finish": "length",
+    "content_len": 0,
+    "reasoning_len": 6340,
+    "usage": {
+     "completion_tokens": 1500,
+     "prompt_tokens": 817,
+     "total_tokens": 2317,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1500,
+      "rejected_prediction_tokens": null
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0,
+      "created_cache_tokens": 0,
+      "multimodal_tokens": {
+       "image": 272
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "JamCams_00001.03702.jpg",
+   "pred": "roadworks",
+   "conf": 0.7,
+   "secs": 2.9
+  },
+  {
+   "file": "JamCams_00001.08954.jpg",
+   "pred": "roadworks",
+   "conf": 0.7,
+   "secs": 2.9
+  },
+  {
+   "file": "JamCams_00001.07350.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.8
+  },
+  {
+   "file": "JamCams_00001.03608.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.3
+  },
+  {
+   "file": "JamCams_00001.08962.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.2
+  },
+  {
+   "file": "JamCams_00001.04620.jpg",
+   "pred": "roadworks",
+   "conf": 0.75,
+   "secs": 2.5
+  },
+  {
+   "file": "JamCams_00001.01409.jpg",
+   "pred": "obscured",
+   "conf": 0.9,
+   "secs": 2.3
+  },
+  {
+   "file": "JamCams_00001.04331.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 1.9
+  },
+  {
+   "file": "JamCams_00001.04640.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 1.9
+  },
+  {
+   "file": "JamCams_00001.04341.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.0
+  },
+  {
+   "file": "JamCams_00001.07591.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 3.1
+  },
+  {
+   "file": "JamCams_00001.02352.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 3.3
+  },
+  {
+   "file": "JamCams_00001.04527.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 3.0
+  },
+  {
+   "file": "JamCams_00001.03705.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.7
+  },
+  {
+   "file": "JamCams_00001.01603.jpg",
+   "pred": "clear",
+   "conf": 0.75,
+   "secs": 3.3
+  },
+  {
+   "file": "JamCams_00002.00362.jpg",
+   "pred": "clear",
+   "conf": 0.8,
+   "secs": 2.1
+  },
+  {
+   "file": "JamCams_00001.07369.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.8
+  },
+  {
+   "file": "JamCams_00001.09701.jpg",
+   "pred": "clear",
+   "conf": 0.85,
+   "secs": 2.3
+  }
+ ]
+}

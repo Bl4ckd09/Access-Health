@@ -90,6 +90,10 @@ BRIEFING_INTERVAL_SECONDS = int(os.environ.get("AEGIS_BRIEFING_INTERVAL", "120")
 # --- Categories (fixed enum the VL model must choose from) ---
 CATEGORIES = ["clear", "collision", "lane_blocked", "emergency", "hazard", "standstill", "roadworks", "obscured"]
 # Anything not "clear" / "obscured" is an actionable incident. Ordinary busy traffic is "clear" on purpose.
+# Output budget per vision call. GLM-5.3-Flash and Nemotron reason before answering; at 400 tokens
+# the reasoning used the whole budget and ~20-40% of calls returned no label (eval, 2026-12-09).
+VL_MAX_TOKENS = int(os.environ.get("AEGIS_VL_MAX_TOKENS", "1500"))
+
 # Hard spending cap: paid model calls per UTC day (vision + briefing). At ~1k tokens/image on
 # GLM-5.3-Flash this is roughly $0.50-1.50 a day at most. Calls past the cap are not made.
 DAILY_CALL_CAP = int(os.environ.get("AEGIS_DAILY_CALL_CAP", "3000"))

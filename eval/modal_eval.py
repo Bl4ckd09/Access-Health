@@ -1,0 +1,109 @@
+"""Vision bake-off on the labelled test set, run on Modal so the Nebius key stays in the secret.
+
+    modal run eval/modal_eval.py          (from the repo root)
+
+Frames in eval/frames/ are already blurred. Labels are in eval/frames/manifest.json.
+Arms: current prompt vs revised roadworks prompt on GLM-5.3-Flash, and the revised prompt
+on Nemotron-3.5-Super-VL. Prints accuracy, roadworks recall, false alarms and latency.
+"""
+import json
+from pathlib import Path
+
+import modal
+
+NEBIUS = "https://api.tokenfactory.nebius.com/v1"
+image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install_from_requirements("requirements.txt")
+    .env({"AEGIS_VL_OPENAI_URL": NEBIUS, "AEGIS_DATA_DIR": "/tmp/data", "AEGIS_DAILY_CALL_CAP": "400"})
+    .add_local_dir("backend", remote_path="/root/backend")
+)
+app = modal.App("aegis-vl-eval", image=image)
+
+REVISED_RULES = {
+    "- roadworks: cones, barriers, works vehicles or temporary traffic lights in the road":
+        "- roadworks: barriers, cones, fencing, works vehicles or temporary traffic lights placed in or at\n"
+        "  the edge of the carriageway, even when traffic is still flowing past them",
+    "- Heavy or slow traffic that is still moving is \"clear\". Use \"standstill\" only for stopped queues.":
+        "- Heavy or slow traffic that is still moving is \"clear\". Use \"standstill\" only for stopped queues.\n"
+        "- Check the road edges and junctions for red-and-white or orange barriers and cones. If any are in\n"
+        "  the carriageway, the answer is \"roadworks\", even if traffic flows normally.",
+}
+
+
+@app.function(secrets=[modal.Secret.from_name("aegis-cloud")], timeout=1200, max_containers=1)
+def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool) -> list[dict]:
+    import asyncio
+    import time
+
+    import httpx
+
+    from backend import config, vl
+
+    config.VL_MODEL = model
+    if not hasattr(vl, "_ORIGINAL_PROMPT"):      # containers are reused between arms
+        vl._ORIGINAL_PROMPT = vl.CLASSIFY_PROMPT
+    vl.CLASSIFY_PROMPT = vl._ORIGINAL_PROMPT
+    if revised:
+        p = vl.CLASSIFY_PROMPT
+        for old, new in REVISED_RULES.items():
+            assert old in p, f"prompt text changed: {old[:40]}"
+            p = p.replace(old, new)
+        vl.CLASSIFY_PROMPT = p
+
+    async def go():
+        out = []
+        async with httpx.AsyncClient() as client:
+            for name, img in frames:
+                t0 = time.monotonic()
+                r = await vl.classify_frame(client, img)
+                row = {"file": name, "pred": (r or {}).get("category"), "conf": (r or {}).get("confidence"),
+                       "secs": round(time.monotonic() - t0, 1)}
+                if r is None:   # record why: HTTP status, finish reason, how much text came back
+                    import base64
+                    payload_r = await vl._post_chat(client, f"{config.VL_OPENAI_URL}/chat/completions", {
+                        "model": model, "temperature": 0, "max_tokens": config.VL_MAX_TOKENS,
+                        "messages": [{"role": "user", "content": [
+                            {"type": "text", "text": vl.CLASSIFY_PROMPT},
+                            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(img).decode()}}]}]})
+                    try:
+                        j = payload_r.json(); ch = j["choices"][0]; msg = ch["message"]
+                        row["why"] = {"status": payload_r.status_code, "finish": ch.get("finish_reason"),
+                                      "content_len": len(msg.get("content") or ""),
+                                      "reasoning_len": len(msg.get("reasoning_content") or msg.get("reasoning") or ""),
+                                      "usage": j.get("usage")}
+                    except Exception as e:
+                        row["why"] = {"status": payload_r.status_code, "body": payload_r.text[:200], "err": str(e)}
+                out.append(row)
+        return out
+
+    return asyncio.run(go())
+
+
+@app.local_entrypoint()
+def main():
+    rows = [r for r in json.loads(Path("eval/frames/manifest.json").read_text()) if r["label"]]
+    frames = [(r["file"], Path("eval/frames", r["file"]).read_bytes()) for r in rows]
+    gold = {r["file"]: r["label"] for r in rows}
+    arms = [("GLM-5.3-Flash, current prompt", "zai-org/GLM-5.3-Flash", False),
+            ("GLM-5.3-Flash, revised prompt", "zai-org/GLM-5.3-Flash", True),
+            ("Nemotron-3.5-Super-VL, revised prompt", "nvidia/Nemotron-3.5-Super-VL", True)]
+    calls = [run_arm.spawn(frames, m, rev) for _, m, rev in arms]
+    report = {}
+    for (name, _, _), call in zip(arms, calls):
+        res = call.get()
+        pos = [x for x in res if gold[x["file"]] == "roadworks"]
+        neg = [x for x in res if gold[x["file"]] == "clear"]
+        acc = sum(x["pred"] == gold[x["file"]] for x in res) / len(res)
+        recall = sum(x["pred"] == "roadworks" for x in pos) / len(pos)
+        false_alarms = sum(x["pred"] not in ("clear", None) for x in neg)
+        failed = sum(x["pred"] is None for x in res)
+        secs = sorted(x["secs"] for x in res)
+        report[name] = res
+        print(f"{name}: accuracy {acc:.0%} | roadworks found {recall:.0%} ({sum(x['pred']=='roadworks' for x in pos)}/{len(pos)})"
+              f" | false alarms {false_alarms}/{len(neg)} | no answer {failed} | median {secs[len(secs)//2]}s")
+    Path("eval/results.json").write_text(json.dumps(report, indent=1))
+    for name, res in report.items():
+        whys = [x["why"] for x in res if x.get("why")]
+        if whys:
+            print(name, "failure sample:", json.dumps(whys[0])[:300])

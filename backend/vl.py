@@ -181,7 +181,7 @@ def _message_text(message: dict) -> str:
 # --- detector: classify one frame --------------------------------------------
 async def _classify_openai(client: httpx.AsyncClient, b64: str) -> Optional[dict]:
     payload = {
-        "model": config.VL_MODEL, "temperature": 0, "max_tokens": 400, "stream": False,
+        "model": config.VL_MODEL, "temperature": 0, "max_tokens": config.VL_MAX_TOKENS, "stream": False,
         "response_format": {"type": "json_schema",
                             "json_schema": {"name": "incident", "schema": CLASSIFY_SCHEMA}},
         "messages": [{"role": "user", "content": [

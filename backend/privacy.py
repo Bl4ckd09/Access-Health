@@ -28,6 +28,8 @@ PERSON_THRESHOLD = 0.20     # low on purpose: a missed person is worse than an e
 VEHICLE_THRESHOLD = 0.30
 PLATE_BAND = 0.40           # bottom share of a vehicle box that gets blurred (front/rear plate area)
 PAD = 0.15                  # grow person boxes so heads and limbs at the edge are covered
+MAX_PERSON_H = 0.35         # a real pedestrian on a JamCam is never this tall: bigger "person" boxes are
+MAX_PERSON_AREA = 0.06      # false hits on poles and buildings, and blanking them hides the road
 
 _SIZE = 416
 _STRIDES = (8, 16, 32, 64)
@@ -102,6 +104,8 @@ def regions(dets, w: int, h: int) -> list[tuple[int, int, int, int]]:
     out = []
     for cls, _score, (x1, y1, x2, y2) in dets:
         if cls == PERSON:
+            if (y2 - y1) > MAX_PERSON_H * h or (x2 - x1) * (y2 - y1) > MAX_PERSON_AREA * w * h:
+                continue
             px, py = int((x2 - x1) * PAD), int((y2 - y1) * PAD)
             out.append((max(0, x1 - px), max(0, y1 - py), min(w, x2 + px), min(h, y2 + py)))
         elif cls in VEHICLES:
@@ -140,8 +144,9 @@ def redact(jpeg: bytes) -> tuple[bytes, int] | None:
 if __name__ == "__main__":  # self-check: python -m backend.privacy [frames...]
     import sys
     # regions(): person padded, vehicle reduced to its bottom band
-    assert regions([(PERSON, 0.9, (10, 10, 30, 50))], 100, 100) == [(7, 4, 33, 56)]
+    assert regions([(PERSON, 0.9, (10, 10, 20, 30))], 100, 100) == [(9, 7, 21, 33)]
     assert regions([(2, 0.9, (0, 0, 100, 50))], 100, 100) == [(15, 40, 85, 50)]
+    assert regions([(PERSON, 0.9, (10, 0, 40, 60))], 100, 100) == [], "oversized person box is a false hit"
     assert redact(b"not a jpeg") is None, "must fail closed"
     for p in sys.argv[1:]:
         res = redact(Path(p).read_bytes())
