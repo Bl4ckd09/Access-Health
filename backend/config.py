@@ -83,6 +83,8 @@ MATCH_RADIUS_M = float(os.environ.get("AEGIS_MATCH_RADIUS_M", "300"))
 MATCH_TIME_WINDOW_S = float(os.environ.get("AEGIS_MATCH_WINDOW_S", str(6 * 3600)))
 
 # --- Briefing ---
+# The HUD no longer shows the briefing; off by default so it spends no model calls.
+BRIEFING_ENABLED = os.environ.get("AEGIS_BRIEFING_ENABLED", "0") == "1"
 BRIEFING_INTERVAL_SECONDS = int(os.environ.get("AEGIS_BRIEFING_INTERVAL", "120"))
 
 # --- Categories (fixed enum the VL model must choose from) ---

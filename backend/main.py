@@ -119,8 +119,9 @@ async def lifespan(app: FastAPI):
     state.detector.start()
     state.disruptions = DisruptionPoller(state, state.store)
     state.disruptions.start()
-    state.briefing = BriefingGenerator(state, state.store)
-    state.briefing.start()
+    if config.BRIEFING_ENABLED:
+        state.briefing = BriefingGenerator(state, state.store)
+        state.briefing.start()
     if config.RIPPLE_URL:  # cascades proxied to a remote GPU engine (e.g. Modal cuGraph)
         print(f"[startup] ripple cascade proxied to {config.RIPPLE_URL}")
     elif ripple is not None:  # load the local road graph + stops in the background (cached → fast)

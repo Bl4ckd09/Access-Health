@@ -8,7 +8,8 @@ const LABELS = {
 };
 
 const css = (n) => getComputedStyle(document.body).getPropertyValue(`--${n}`).trim();
-const map = L.map("map").fitBounds(AREA, { padding: [12, 12] });
+const small = matchMedia("(max-width: 760px)").matches;
+const map = L.map("map", { zoomSnap: 0.25 }).fitBounds(AREA, { padding: small ? [0, 0] : [12, 12] });
 // Basemap: OpenStreetMap by default (light-use tile policy suits a portfolio demo); ?tiles=street for Esri.
 const TILES = {
   street: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
@@ -44,8 +45,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 function styleFor(cat) {
   const incident = cat && cat !== "clear" && cat !== "obscured";
   return incident
-    ? { radius: 9, weight: 3, color: "#fff", fillColor: css(cat), fillOpacity: 1 }
-    : { radius: 3.5, weight: 0, fillColor: css(cat || "clear"), fillOpacity: 0.9 };
+    ? { radius: small ? 7 : 9, weight: small ? 2 : 3, color: "#fff", fillColor: css(cat), fillOpacity: 1 }
+    : { radius: small ? 2 : 3.5, weight: 0, fillColor: css(cat || "clear"), fillOpacity: small ? 0.6 : 0.9 };
 }
 
 async function getJSON(path) {
@@ -113,9 +114,9 @@ function renderList() {
 
 async function refresh() {
   try {
-    const [st, inc, health, insight, brief] = await Promise.all([
+    const [st, inc, health, insight] = await Promise.all([
       getJSON("/api/states"), getJSON("/api/incidents"), getJSON("/api/health"),
-      getJSON("/api/insight").catch(() => null), getJSON("/api/briefing").catch(() => null)]);
+      getJSON("/api/insight").catch(() => null)]);
     states = st;
     incidents = inc.filter((x) => cameras.has(x.camera_id));
     for (const [id, m] of markers) m.setStyle(styleFor(states[id]));
@@ -135,10 +136,6 @@ async function refresh() {
       ahead ? `${ahead} incident${ahead === 1 ? "" : "s"} seen on camera that TfL hasn't logged yet.` : "",
       best ? `Best lead: ${Math.round(best.lead_time_seconds / 60)} min before TfL at ${best.common_name}.` : "",
     ].filter(Boolean).join(" ");
-    $("briefing").hidden = !brief?.text;
-    if (brief?.text) {
-      $("briefing-text").textContent = brief.text;
-    }
   } catch {
     $("status").textContent = "Waking up the server…";
   }

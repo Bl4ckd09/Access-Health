@@ -14,15 +14,17 @@ h1 { font-stretch: 68%; font-weight: 800; font-size: 2rem; line-height: 0.95; le
 .lede { margin: 0 0 12px; font-size: 1rem; }
 .privacy { margin: 0 0 18px; padding-left: 14px; border-left: 6px solid var(--ink); font-size: 0.92rem; }
 .headline { margin: 0 0 18px; padding: 10px 12px; background: #fde9b3; font-weight: 700; font-size: 0.95rem; }
-.briefing { margin: 0 0 22px; }
-.briefing h2, .how summary { font-stretch: 85%; font-size: 1.1rem; margin: 0 0 4px; }
-.briefing p { margin: 0; font-size: 0.92rem; }
-.briefing .when { color: var(--graphite); font-size: 0.8rem; margin-top: 4px; }
-.how { margin: 18px 0 0; font-size: 0.88rem; }
-.how summary { cursor: pointer; font-weight: 700; }
-.how p { margin: 6px 0 0; color: var(--graphite); }
-.list-title { font-stretch: 85%; font-size: 1.1rem; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-#status { color: var(--graphite); font-weight: 400; font-size: 0.82rem; font-stretch: 100%; text-align: right; }
+.list-title, .how h2 { font-stretch: 85%; font-size: 1.1rem; margin: 0; }
+.status { margin: 2px 0 10px; color: var(--graphite); font-size: 0.82rem; }
+/* How it works: a vertical pipeline, each step joined by a short rule; the blur step is drawn as a redaction bar */
+.how { margin: 22px 0 0; }
+.flow { list-style: none; margin: 10px 0 0; padding: 0; }
+.flow li { position: relative; padding: 0 0 12px 22px; font-size: 0.84rem; line-height: 1.3; }
+.flow li::before { content: ""; position: absolute; left: 0; top: 3px; width: 10px; height: 10px; border: 2px solid var(--ink); background: var(--white); }
+.flow li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 17px; bottom: 1px; width: 2px; background: var(--ink); }
+.flow li.redacted::before { width: 14px; height: 8px; top: 4px; left: -2px; border: 0; background: var(--ink); }
+.flow strong { display: block; font-stretch: 85%; }
+.flow span { color: var(--graphite); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--graphite); margin: 0 0 12px; padding: 0; list-style: none; }
 .legend li::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); }
 #incidents { list-style: none; margin: 0; padding: 0; }
@@ -49,6 +51,7 @@ p.lead { display: inline-block; margin: 8px 0 0; }
 .frame .wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--graphite); font-size: 0.85rem; }
 :focus-visible { outline: 3px solid var(--standstill); outline-offset: 2px; }
 @media (max-width: 760px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; }
+  .app { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height: auto; }
+  main { order: -1; }  /* map first on phones */
   #detail { left: 10px; right: 10px; top: 10px; width: auto; box-shadow: 5px 5px 0 var(--ink); }
 }
