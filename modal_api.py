@@ -45,6 +45,7 @@ image = (
         # classifies 8 at a time, so the rate limit does not grow with the map.
         "AEGIS_SWEEP_BATCH": "11",  # 11 per 12 s = 55 RPM, under Token Factory's 60 RPM baseline
         "AEGIS_BATCH_INTERVAL": "12",
+        "AEGIS_DAILY_CALL_CAP": "6000",  # ~$1-3/day at most (Sun, 2026-12-09)
         "AEGIS_CONCURRENCY": "11",  # one batch in flight at once; 11 per 12 s stays under 60 RPM
         "AEGIS_UI_REV": "esri-dark",
     })

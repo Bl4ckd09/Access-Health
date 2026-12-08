@@ -72,10 +72,14 @@ state = AppState()
 STATES_PATH = config.DATA_DIR / "last_states.json"   # labels only: no images, no people
 
 
+BUDGET_PATH = config.DATA_DIR / "budget.json"     # today's paid-call count, so a restart can't reset the cap
+
+
 def _save_states() -> None:
     tmp = STATES_PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(state.store.dump()))
     tmp.replace(STATES_PATH)
+    BUDGET_PATH.write_text(json.dumps(vl._budget))
     if state.on_persist:          # Modal: commit the volume so the next container sees it
         state.on_persist()
 
@@ -83,7 +87,7 @@ def _save_states() -> None:
 async def _persist_loop() -> None:
     while True:
         await asyncio.sleep(60)
-        if state.store.dirty:
+        if state.store.dirty or vl._budget.get("calls"):
             try:
                 await asyncio.to_thread(_save_states)
             except Exception as e:
@@ -114,6 +118,10 @@ async def lifespan(app: FastAPI):
             print(f"[startup] restored {state.store.scanned_count()} saved camera labels")
         except (OSError, ValueError) as e:
             print(f"[startup] could not restore saved labels ({e})")
+    if BUDGET_PATH.exists():
+        with contextlib.suppress(OSError, ValueError):
+            vl._budget.update(json.loads(BUDGET_PATH.read_text()))
+            print(f"[startup] model calls today so far: {vl.budget()['calls_today']}")
     persist = asyncio.create_task(_persist_loop())
     state.detector = Detector(state, state.store)
     state.detector.start()
