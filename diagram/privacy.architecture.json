@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Access Health privacy boundary",
+    "output": "privacy.html",
+    "quality_profile": "showcase",
+    "legend": { "mode": "hidden" }
+  },
+  "components": [
+    { "id": "tfl", "type": "external", "label": "TfL camera", "pos": [40, 40], "size": [160, 52] },
+    { "id": "blur", "type": "security", "label": "Blur people", "sublabel": "raw frame dropped", "pos": [40, 220], "size": [160, 60] },
+    { "id": "vlm", "type": "external", "label": "AI model", "sublabel": "Nebius", "pos": [320, 220], "size": [160, 60] },
+    { "id": "label", "type": "database", "label": "Label only", "pos": [40, 400], "size": [160, 52] },
+    { "id": "feed", "type": "external", "label": "TfL feed", "pos": [320, 400], "size": [160, 52] },
+    { "id": "hud", "type": "frontend", "label": "Map", "pos": [40, 560], "size": [160, 52] }
+  ],
+  "boundaries": [
+    { "kind": "security-group", "label": "Our server", "wraps": ["blur", "label"] }
+  ],
+  "connections": [
+    { "id": "frame-in", "from": "tfl", "to": "blur", "variant": "emphasis" },
+    { "id": "blurred-out", "from": "blur", "to": "vlm", "label": "blurred only", "variant": "security" },
+    { "id": "one-label", "from": "vlm", "to": "label", "fromSide": "bottom", "toSide": "right" },
+    { "id": "compare", "from": "feed", "to": "label", "label": "compare", "variant": "dashed", "fromSide": "left", "toSide": "right" },
+    { "id": "to-map", "from": "label", "to": "hud" }
+  ]
+}

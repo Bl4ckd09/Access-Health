@@ -24,13 +24,27 @@
     <ul id="incidents" aria-live="polite"></ul>
     <section class="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <ol class="flow">
-        <li><strong>TfL camera</strong><span>latest frame, fetched only while someone is watching</span></li>
-        <li class="redacted"><strong>Blur</strong><span>NanoDet finds people and plates on a CPU</span></li>
-        <li><strong>Vision model</strong><span>GLM-5.3-Flash on Nebius returns one label</span></li>
-        <li><strong>Label kept</strong><span>the image is dropped, never stored</span></li>
-        <li><strong>Compared with TfL</strong><span>shows what the cameras saw first</span></li>
-      </ol>
+      <svg class="flow-svg" viewBox="0 0 340 352" role="img" aria-labelledby="flow-t flow-d">
+        <title id="flow-t">Where camera images go</title>
+        <desc id="flow-d">A TfL camera frame enters our server, where people are blurred and the raw frame is dropped. Only the blurred frame goes to the AI model on Nebius, which returns one label. The label is compared with the TfL disruption feed and shown on the map.</desc>
+        <defs><marker id="arw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111418"/></marker></defs>
+        <g class="edges" fill="none" stroke="#111418" stroke-width="1.5" marker-end="url(#arw)">
+          <path d="M80 44V88"/>
+          <path d="M150 115H188"/>
+          <path d="M260 142V208H152"/>
+          <path d="M190 262H172V226H152" stroke-dasharray="4 3"/>
+          <path d="M80 234V298"/>
+        </g>
+        <rect class="zone" x="2" y="66" width="164" height="182" rx="4"/>
+        <text class="zone-t" x="10" y="80">Our server</text>
+        <g class="node"><rect x="10" y="10" width="140" height="34"/><text x="80" y="32">TfL camera</text></g>
+        <g class="node key"><rect x="10" y="88" width="140" height="54"/><rect class="bar" x="18" y="95" width="20" height="6"/><rect class="bar" x="41" y="95" width="10" height="6"/><text x="80" y="116">Blur people</text><text class="sub" x="80" y="131">raw frame dropped</text></g>
+        <g class="node ext"><rect x="190" y="88" width="140" height="54"/><text x="260" y="112">AI model</text><text class="sub" x="260" y="127">sees blurred frames only</text></g>
+        <g class="node"><rect x="10" y="200" width="140" height="34"/><text x="80" y="222">Label only</text></g>
+        <g class="node ext"><rect x="190" y="245" width="140" height="34"/><text x="260" y="267">TfL feed</text></g>
+        <text class="edge-t" x="262" y="240">compared with</text>
+        <g class="node"><rect x="10" y="300" width="140" height="34"/><text x="80" y="322">Map</text></g>
+      </svg>
     </section>
     <p class="foot">Zones 1 and 2. Data: TfL JamCams. Code on <a href="https://github.com/Bl4ckd09/Access-Health" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   </aside>

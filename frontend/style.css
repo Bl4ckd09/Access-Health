@@ -15,15 +15,18 @@ h1 { font-stretch: 68%; font-weight: 800; font-size: 2rem; line-height: 0.95; le
 .headline { margin: 0 0 18px; padding: 10px 12px; background: #fde9b3; font-weight: 700; font-size: 0.95rem; }
 .list-title, .how h2 { font-stretch: 85%; font-size: 1.1rem; margin: 0; }
 .status { margin: 2px 0 10px; color: var(--graphite); font-size: 0.82rem; }
-/* How it works: a vertical pipeline, each step joined by a short rule; the blur step is drawn as a redaction bar */
+/* How it works: privacy-boundary diagram (layout validated with Archify, drawn in HUD style) */
 .how { margin: 22px 0 0; }
-.flow { list-style: none; margin: 10px 0 0; padding: 0; }
-.flow li { position: relative; padding: 0 0 12px 22px; font-size: 0.84rem; line-height: 1.3; }
-.flow li::before { content: ""; position: absolute; left: 0; top: 3px; width: 10px; height: 10px; border: 2px solid var(--ink); background: var(--white); }
-.flow li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 17px; bottom: 1px; width: 2px; background: var(--ink); }
-.flow li.redacted::before { width: 14px; height: 8px; top: 4px; left: -2px; border: 0; background: var(--ink); }
-.flow strong { display: block; font-stretch: 85%; }
-.flow span { color: var(--graphite); }
+.flow-svg { display: block; width: 100%; max-width: 360px; height: auto; margin-top: 10px; font-family: inherit; }
+.flow-svg .node rect:first-child { fill: var(--white); stroke: var(--ink); stroke-width: 1.5; }
+.flow-svg .node.ext rect:first-child { fill: var(--news); stroke-dasharray: none; }
+.flow-svg .node.key rect:first-child { stroke-width: 2.5; }
+.flow-svg .node text { font-size: 12.5px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.flow-svg .node text.sub { font-size: 10px; font-weight: 400; fill: var(--graphite); }
+.flow-svg .bar { fill: var(--ink); }
+.flow-svg .zone { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.flow-svg .zone-t { font-size: 10px; font-weight: 700; fill: var(--ink); }
+.flow-svg .edge-t { font-size: 10px; fill: var(--graphite); text-anchor: middle; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--graphite); margin: 0 0 12px; padding: 0; list-style: none; }
 .legend li::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); }
 #incidents { list-style: none; margin: 0; padding: 0; }
