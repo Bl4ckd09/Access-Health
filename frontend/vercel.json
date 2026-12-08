@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://<WORKSPACE>--aegis-api.modal.run/api/:path*"
+      "destination": "https://cursorhackathon--aegis-api.us-east.modal.run/api/:path*"
     },
     {
       "source": "/thumbs/:path*",
-      "destination": "https://<WORKSPACE>--aegis-api.modal.run/thumbs/:path*"
+      "destination": "https://cursorhackathon--aegis-api.us-east.modal.run/thumbs/:path*"
     }
   ]
 }
