@@ -42,11 +42,14 @@ Categories:
 - emergency: police, ambulance or fire vehicles stopped on scene, or a cordon or closure in place
 - hazard: flooding or standing water, a fallen tree, smoke or fire on the carriageway
 - standstill: traffic in the lanes is fully stopped in a long queue, not just slow
-- roadworks: cones, barriers, works vehicles or temporary traffic lights in the road
+- roadworks: barriers, cones, fencing, works vehicles or temporary traffic lights placed in or at
+  the edge of the carriageway, even when traffic is still flowing past them
 - obscured: image is black, frozen, or so corrupted that the road is unreadable
 
 DECISION RULES:
 - Heavy or slow traffic that is still moving is "clear". Use "standstill" only for stopped queues.
+- Check the road edges and junctions for red-and-white or orange barriers and cones. If any are in
+  the carriageway, the answer is "roadworks", even if traffic flows normally.
 - Use collision, lane_blocked, emergency or hazard ONLY when the evidence is obvious and
   unambiguous. If unsure, choose "clear" (or "standstill" / "roadworks" if those are obvious).
 - A large vehicle (bus, lorry, coach) driving, turning, or passing close to the camera is

@@ -15,7 +15,7 @@ NEBIUS = "https://api.tokenfactory.nebius.com/v1"
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install_from_requirements("requirements.txt")
-    .env({"AEGIS_VL_OPENAI_URL": NEBIUS, "AEGIS_DATA_DIR": "/tmp/data", "AEGIS_DAILY_CALL_CAP": "400"})
+    .env({"AEGIS_VL_OPENAI_URL": NEBIUS, "AEGIS_DATA_DIR": "/tmp/data", "AEGIS_DAILY_CALL_CAP": "400", "AEGIS_VL_MAX_TOKENS": "3000"})
     .add_local_dir("backend", remote_path="/root/backend")
 )
 app = modal.App("aegis-vl-eval", image=image)
@@ -47,9 +47,20 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale:
     if revised:
         p = vl.CLASSIFY_PROMPT
         for old, new in REVISED_RULES.items():
-            assert old in p, f"prompt text changed: {old[:40]}"
-            p = p.replace(old, new)
+            p = p.replace(old, new)   # no-op once the rules are shipped in vl.py
         vl.CLASSIFY_PROMPT = p
+
+    usage = []
+    real_post = vl._post_chat
+
+    async def counting_post(client, url, payload):
+        r = await real_post(client, url, payload)
+        try:
+            usage.append(r.json().get("usage") or {})
+        except Exception:
+            pass
+        return r
+    vl._post_chat = counting_post
 
     async def go():
         out = []
@@ -62,8 +73,10 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale:
                                        [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes()
                 t0 = time.monotonic()
                 r = await vl.classify_frame(client, img)
+                u = usage[-1] if usage else {}
                 row = {"file": name, "pred": (r or {}).get("category"), "conf": (r or {}).get("confidence"),
-                       "secs": round(time.monotonic() - t0, 1)}
+                       "secs": round(time.monotonic() - t0, 1),
+                       "in_tok": u.get("prompt_tokens", 0), "out_tok": u.get("completion_tokens", 0)}
                 if r is None:   # record why: HTTP status, finish reason, how much text came back
                     import base64
                     payload_r = await vl._post_chat(client, f"{config.VL_OPENAI_URL}/chat/completions", {
@@ -93,12 +106,16 @@ def main(manifest: str = "eval/frames/manifest.json", arms_only: str = ""):
     arms = [("GLM-5.3-Flash, current prompt", "zai-org/GLM-5.3-Flash", False),
             ("GLM-5.3-Flash, revised prompt", "zai-org/GLM-5.3-Flash", True),
             ("Nemotron-3.5-Super-VL, revised prompt", "nvidia/Nemotron-3.5-Super-VL", True),
-            ("GLM-5.3-Flash, current prompt, 2x image", "zai-org/GLM-5.3-Flash", False, 2)]
+            ("GLM-5.3-Flash, current prompt, 2x image", "zai-org/GLM-5.3-Flash", False, 2),
+            ("Qwen3.8-27B, current prompt", "Qwen/Qwen3.8-27B", False),
+            ("DeepSeek-V4.1-Flash, current prompt", "deepseek-ai/DeepSeek-V4.1-Flash-1017", False)]
+    PRICE = {"zai-org/GLM-5.3-Flash": (0.15, 0.50), "nvidia/Nemotron-3.5-Super-VL": (0.30, 0.90),
+             "Qwen/Qwen3.8-27B": (0.45, 3.00), "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20)}
     if arms_only:
         arms = [a for a in arms if arms_only in a[0]]
     calls = [run_arm.spawn(frames, *a[1:]) for a in arms]
     report = {}
-    for (name, *_), call in zip(arms, calls):
+    for (name, model, *_), call in zip(arms, calls):
         res = call.get()
         pos = [x for x in res if gold[x["file"]] == "roadworks"]
         neg = [x for x in res if gold[x["file"]] == "clear"] or [None]
@@ -108,8 +125,11 @@ def main(manifest: str = "eval/frames/manifest.json", arms_only: str = ""):
         failed = sum(x["pred"] is None for x in res)
         secs = sorted(x["secs"] for x in res)
         report[name] = res
+        pin, pout = PRICE[model]
+        per_sweep = sum(x["in_tok"] * pin + x["out_tok"] * pout for x in res) / len(res) / 1e6 * 452
         print(f"{name}: accuracy {acc:.0%} | roadworks found {recall:.0%} ({sum(x['pred']=='roadworks' for x in pos)}/{len(pos)})"
-              f" | false alarms {false_alarms}/{len(neg)} | no answer {failed} | median {secs[len(secs)//2]}s")
+              f" | false alarms {false_alarms}/{len([n for n in neg if n])} | no answer {failed} | median {secs[len(secs)//2]}s"
+              f" | ${per_sweep:.2f} per 452-camera sweep")
     if manifest.endswith("manifest.json"):
         Path("eval/results.json").write_text(json.dumps(report, indent=1))
     for name, res in report.items():
