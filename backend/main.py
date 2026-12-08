@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, geo, smb, tfl
+from . import config, geo, privacy, smb, tfl
 from .briefing import BriefingGenerator
 from .detector import Detector
 from .disruptions import DisruptionPoller
@@ -298,12 +298,11 @@ async def frame(camera_id: str):
     img = await tfl.get_frame(state.client, cam)  # replay-aware (snapshot or live)
     if img is None:
         raise HTTPException(status_code=502, detail="frame fetch failed")
-    return Response(content=img, media_type="image/jpeg",
-                    headers={"Cache-Control": "no-store"})
-
-
-# Saved incident thumbnails (frame at detection time).
-app.mount("/thumbs", StaticFiles(directory=str(config.THUMB_DIR)), name="thumbs")
+    red = await asyncio.to_thread(privacy.redact, img)  # blurred in memory, never stored
+    if red is None:
+        raise HTTPException(status_code=502, detail="frame could not be anonymised")
+    return Response(content=red[0], media_type="image/jpeg",
+                    headers={"Cache-Control": "no-store", "X-Blurred-Regions": str(red[1])})
 
 # Static HUD (mounted last so /api/* routes win).
 if FRONTEND_DIR.exists():

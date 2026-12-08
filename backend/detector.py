@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import time
 
-from . import config, tfl, vl
+from . import config, privacy, tfl, vl
 from .models import Camera
 from .store import IncidentStore
 
@@ -33,14 +33,13 @@ class Detector:
             img = await tfl.get_frame(self.state.client, cam)
             if not img:
                 return
-            result = await vl.classify_frame(self.state.client, img)
+            # Privacy: the vision model only ever sees the blurred frame, and no frame is written to disk.
+            red = await asyncio.to_thread(privacy.redact, img)
+            if red is None:
+                return  # fail closed: drop the frame
+            result = await vl.classify_frame(self.state.client, red[0])
             if not result:
                 return
-            # persist the frame as this camera's thumbnail (small JPEG, off the loop)
-            try:
-                await asyncio.to_thread((config.THUMB_DIR / f"{cam.id}.jpg").write_bytes, img)
-            except Exception:
-                pass
             self.store.record(cam, result)
 
     def _next_batch(self, cams: list[Camera]) -> list[Camera]:

@@ -6,3 +6,4 @@ pydantic==2.10.4
 osmnx
 scikit-learn
 openpyxl
+opencv-python-headless>=4.10  # privacy pass (NanoDet person/vehicle detector)

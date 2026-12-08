@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access Health · mockup B</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+  body {
+    --white:#ffffff; --news:#f1f0ec; --ink:#111418; --graphite:#5d636b; --rule:#d9d7d0;
+    --collision:#c8302c; --roadworks:#e8a317; --congestion:#2f5fd0; --obstruction:#6b4fb3; --clear:#9aa1a9; --ring:#ffffff;
+    margin:0; background:var(--news); color:var(--ink); font:16px/1.5 Archivo, system-ui, sans-serif;
+  }
+  .app { display:grid; grid-template-columns:minmax(300px, 390px) 1fr; height:100vh; }
+  aside { padding:26px 24px; overflow-y:auto; background:var(--white); }
+  .mark { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .mark i { display:block; width:34px; height:11px; background:var(--ink); }
+  .mark i + i { width:20px; }
+  h1 { font-stretch:68%; font-weight:800; font-size:2.9rem; line-height:0.9; letter-spacing:-0.01em; margin:0 0 14px; }
+  .lede { margin:0 0 18px; font-size:1.05rem; }
+  .privacy { margin:0 0 22px; padding:0 0 0 14px; border-left:6px solid var(--ink); font-size:0.92rem; }
+  .tag { display:inline-block; border:1.5px solid var(--ink); padding:0 6px; border-radius:3px; font-size:0.78rem; font-weight:600; margin-left:6px; }
+  h3 { font-stretch:85%; font-size:1.1rem; margin:0 0 6px; display:flex; justify-content:space-between; align-items:baseline; }
+  #count { color:var(--graphite); font-weight:400; font-size:0.85rem; font-stretch:100%; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:0.82rem; color:var(--graphite); margin:0 0 12px; padding:0; list-style:none; }
+  .legend li::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; background:var(--c); }
+  #incidents { list-style:none; margin:0; padding:0; }
+  #incidents button { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:6px 1fr auto; gap:12px; align-items:stretch; padding:9px 0; border-top:1px solid var(--rule); font-size:0.92rem; }
+  #incidents button:hover strong { text-decoration:underline; }
+  .dot { background:var(--c); border-radius:2px; }
+  .ago { color:var(--graphite); font-size:0.82rem; align-self:center; }
+  main { position:relative; }
+  #map { height:100%; }
+  #map .leaflet-tile-pane { filter:grayscale(1) contrast(0.95); }
+  #detail { position:absolute; right:20px; top:20px; z-index:1000; width:min(370px, calc(100vw - 40px)); background:var(--white); padding:18px; box-shadow:8px 8px 0 var(--ink); border:2px solid var(--ink); }
+  #detail h2 { font-stretch:75%; margin:0 28px 4px 0; font-size:1.5rem; line-height:1; }
+  .label { margin:6px 0 0; font-weight:700; color:var(--c); }
+  .meta { margin:2px 0 12px; color:var(--graphite); font-size:0.88rem; }
+  .close { position:absolute; right:12px; top:8px; border:0; background:none; font-size:1.5rem; cursor:pointer; }
+  .frame { position:relative; margin:0; aspect-ratio:352/288; background:linear-gradient(#cfd3d6 0 45%, #a9aeb3 45%); }
+  .redact { position:absolute; background:var(--ink); }
+  figcaption { position:absolute; left:0; bottom:0; background:var(--ink); color:var(--white); padding:3px 8px; font-size:0.78rem; }
+  :focus-visible { outline:3px solid var(--congestion); outline-offset:2px; }
+  @media (max-width:760px) { .app { grid-template-columns:1fr; grid-template-rows:auto 60vh; height:auto; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="mark" aria-hidden="true"><i></i><i></i></div>
+    <h1>Access Health</h1>
+    <p class="lede">Live road incidents across central London, detected by AI from TfL cameras, with every person blurred.</p>
+    <p class="privacy">People and number plates are blurred before any frame reaches the AI. No image is stored.</p>
+    <h3><span>Incidents now <span class="tag">Sample data</span></span><span id="count"></span></h3>
+    <ul class="legend">
+      <li style="--c:var(--collision)">Collision</li><li style="--c:var(--roadworks)">Roadworks</li>
+      <li style="--c:var(--congestion)">Congestion</li><li style="--c:var(--obstruction)">Obstruction</li><li style="--c:var(--clear)">Clear</li>
+    </ul>
+    <ul id="incidents"></ul>
+  </aside>
+  <main><div id="map" role="application" aria-label="Map of Zone 1 cameras"></div><section id="detail" hidden></section></main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="hud.js"></script>
+</body>
+</html>

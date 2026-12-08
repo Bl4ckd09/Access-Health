@@ -50,7 +50,7 @@ class IncidentStore:
             "category": category,
             "confidence": result["confidence"],
             "description": result["description"],
-            "image_thumb_url": f"/thumbs/{cam.id}.jpg",
+            "image_thumb_url": f"/api/frame/{cam.id}",  # live, blurred, never stored
             "detected_at": now,
             # preserve any cross-reference annotations the matcher added
             "matched_disruption_id": st.get("matched_disruption_id"),

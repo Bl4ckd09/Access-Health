@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access Health · mockup A</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<style>
+  body {
+    --paper:#f6f7f4; --ink:#13213c; --graphite:#5a6372; --rule:#d3d9df; --signal:#0b7a6a; --pencil:#f2c230;
+    --ring:#0b7a6a; --clear:#8b93a0;
+    --collision:#13213c; --roadworks:#13213c; --congestion:#13213c; --obstruction:#13213c;
+    margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 "Bricolage Grotesque", system-ui, sans-serif;
+  }
+  .app { display:grid; grid-template-columns:minmax(300px, 380px) 1fr; height:100vh; }
+  aside { padding:28px 24px; overflow-y:auto; border-right:1.5px solid var(--ink); }
+  h1 { font-size:2.4rem; font-weight:800; letter-spacing:-0.03em; line-height:0.95; margin:0 0 12px; }
+  .lede { margin:0 0 16px; font-size:1.05rem; }
+  .privacy { border:1.5px solid var(--ink); border-radius:8px; padding:12px 14px; background:#fff; font-size:0.92rem; margin:0 0 20px; }
+  .tag { display:inline-block; background:var(--pencil); padding:1px 7px; border-radius:3px; font-size:0.8rem; font-weight:600; margin-left:6px; }
+  h3 { font-size:1.05rem; margin:0 0 8px; display:flex; justify-content:space-between; align-items:baseline; }
+  #count { color:var(--graphite); font-weight:400; font-size:0.85rem; }
+  ul { list-style:none; margin:0; padding:0; border-top:1px solid var(--rule); }
+  li button { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:14px 1fr auto; gap:10px; align-items:center; padding:10px 4px; border-bottom:1px solid var(--rule); font-size:0.92rem; }
+  li button:hover { background:#fff; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 3px var(--signal); }
+  .ago { color:var(--graphite); font-size:0.82rem; }
+  #map { height:100%; }
+  #detail { position:absolute; right:20px; top:20px; z-index:1000; width:min(360px, calc(100vw - 40px)); background:#fff; border:1.5px solid var(--ink); border-radius:10px; padding:18px; }
+  #detail h2 { margin:0 28px 4px 0; font-size:1.3rem; }
+  .label { margin:0; font-weight:700; color:var(--signal); }
+  .meta { margin:2px 0 12px; color:var(--graphite); font-size:0.88rem; }
+  .close { position:absolute; right:12px; top:10px; border:0; background:none; font-size:1.4rem; cursor:pointer; color:var(--ink); }
+  .frame { position:relative; margin:0; aspect-ratio:352/288; background:repeating-linear-gradient(135deg,#dfe3e7 0 12px,#e8ebee 12px 24px); border-radius:6px; }
+  .redact { position:absolute; background:rgba(19,33,60,.55); backdrop-filter:blur(6px); border-radius:4px; }
+  figcaption { position:absolute; left:8px; bottom:8px; background:#fff; padding:2px 8px; border-radius:4px; font-size:0.8rem; }
+  main { position:relative; }
+  :focus-visible { outline:3px solid var(--signal); outline-offset:2px; }
+  @media (max-width:760px) { .app { grid-template-columns:1fr; grid-template-rows:auto 60vh; height:auto; } aside { border-right:0; border-bottom:1.5px solid var(--ink); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Access Health</h1>
+    <p class="lede">Live road incidents across central London, detected by AI from TfL cameras, with every person blurred.</p>
+    <p class="privacy">People and number plates are blurred before any frame reaches the AI. No image is stored.</p>
+    <h3><span>Incidents now <span class="tag">Sample data</span></span><span id="count"></span></h3>
+    <ul id="incidents"></ul>
+  </aside>
+  <main><div id="map" role="application" aria-label="Map of Zone 1 cameras"></div><section id="detail" hidden></section></main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="hud.js"></script>
+</body>
+</html>

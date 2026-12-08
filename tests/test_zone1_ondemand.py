@@ -35,6 +35,16 @@ def test_in_bbox(monkeypatch):
     assert config.in_bbox(0, 0)                    # unset -> everything
 
 
+import cv2 as _cv2
+import numpy as _np
+_JPEG = _cv2.imencode(".jpg", _np.full((288, 352, 3), 90, _np.uint8))[1].tobytes()
+
+
+def test_invalid_frame_is_dropped(monkeypatch):
+    from backend import privacy
+    assert privacy.redact(b"jpg") is None
+
+
 def _fetch(monkeypatch, bbox):
     monkeypatch.setattr(config, "BBOX", config.parse_bbox(bbox))
     data = [
@@ -73,7 +83,7 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "CLASSIFY_TTL_SECONDS", 600)
     nebius = AsyncMock(return_value={"category": "clear", "confidence": 0.9, "description": "ok"})
     monkeypatch.setattr(vl, "classify_frame", nebius)          # mocked Nebius client
-    monkeypatch.setattr(tfl, "get_frame", AsyncMock(return_value=b"jpg"))
+    monkeypatch.setattr(tfl, "get_frame", AsyncMock(return_value=_JPEG))  # real JPEG: privacy.redact drops non-images
 
     def make(active, n=3):
         st = FakeState([cam(i) for i in range(n)], active)
