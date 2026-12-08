@@ -1,120 +1,33 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Access Health — disruption early-warning for London businesses</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="/style.css?v=scroll" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access Health · live road incidents in central London</title>
+<meta name="description" content="Live road incidents across central London, detected by AI from TfL cameras, with detected people blurred.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header id="topbar">
-    <div class="brand">
-      <span class="logo">▲</span>
-      <div>
-        <h1>ACCESS HEALTH</h1>
-        <span class="tagline">Disruption early-warning for London small businesses · powered by NVIDIA</span>
-      </div>
-    </div>
-    <div style="display:flex;align-items:center;gap:20px;">
-      <nav class="app-nav" style="display:flex;gap:14px;align-items:center;font-size:13px;">
-        <span style="color:var(--accent);font-weight:600;">Access Health</span>
-        <a id="financialHealthLink" href="#" target="_blank" rel="noopener"
-           style="color:var(--muted);text-decoration:none;" title="Find what your business is owed in rates relief and grants">Financial Health →</a>
-      </nav>
-      <div id="status" class="status">
-        <span class="dot" id="health-dot"></span>
-        <span id="status-text">connecting…</span>
-      </div>
-    </div>
-  </header>
-  <script>
-    // STELLA (Financial Health) listens on :5000 next to uvicorn on the Spark.
-    // The cloud HUD is served on 80/443 and that sibling is not deployed there.
-    const financial = document.getElementById("financialHealthLink");
-    if (location.port === "" || location.port === "80" || location.port === "443") {
-      financial.hidden = true;
-    } else {
-      financial.href = location.protocol + "//" + location.hostname + ":5000/";
-    }
-  </script>
-
-  <div id="leadbanner" class="leadbanner hidden">
-    <span class="lead-icon">⏱</span>
-    <span id="leadbanner-text"></span>
-  </div>
-
+<div class="app">
+  <aside>
+    <div class="mark" aria-hidden="true"><i></i><i></i></div>
+    <h1>Access Health</h1>
+    <p class="lede">Live road incidents across central London, detected by AI from TfL cameras, with detected people blurred.</p>
+    <p class="privacy">Before any frame reaches the AI, people and number plates the detector finds are blurred. No camera image is stored.</p>
+    <h2 class="list-title"><span>Incidents now</span><span id="status">Connecting…</span></h2>
+    <ul class="legend" id="legend"></ul>
+    <ul id="incidents" aria-live="polite"></ul>
+    <p class="foot">Zone 1 only. Data: TfL JamCams. Code on <a href="https://github.com/Bl4ckd09/Access-Health" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+  </aside>
   <main>
-    <div id="map"></div>
-
-    <aside id="sidebar">
-      <section class="card highstreets">
-        <h2>London high streets — today</h2>
-        <div id="hs-summary" class="muted small">loading live disruption impact…</div>
-        <ol id="hs-list" class="hs-list"></ol>
-        <div id="hs-extra"></div>
-      </section>
-
-      <section class="card exposure">
-        <h2>Your business — access health</h2>
-        <p class="muted small" id="exposure-hint">Click your business location on the map to see
-          what's affecting access to it right now — tube, buses, roadworks and weather.</p>
-        <div id="exposure"></div>
-      </section>
-
-      <section class="card briefing">
-        <h2>Operator briefing</h2>
-        <p id="briefing-text" class="briefing-text muted">Awaiting first scan…</p>
-        <span id="briefing-time" class="timestamp"></span>
-      </section>
-
-      <section class="card nvidia">
-        <h2>NVIDIA stack</h2>
-        <ul id="nvidia-stack" class="nv-list">
-          <li><span class="nv-role">Perception</span><span id="nv-detector" class="nv-val">…</span></li>
-          <li><span class="nv-role">Briefing</span><span id="nv-briefing" class="nv-val">…</span></li>
-          <li><span class="nv-role">Spatial join</span><span id="nv-spatial" class="nv-val">…</span></li>
-        </ul>
-      </section>
-
-      <section class="card legend">
-        <h2>Legend</h2>
-        <ul id="legend-list"></ul>
-      </section>
-
-      <section class="card incidents">
-        <div class="incidents-head">
-          <h2>Incident log</h2>
-          <span id="incident-count" class="badge">0</span>
-        </div>
-        <ul id="incident-list" class="incident-list">
-          <li class="muted empty">No incidents detected yet. Click a dot on the map to open that camera’s live frame.</li>
-        </ul>
-      </section>
-
-      <section class="card responsible">
-        <h2>Responsible use</h2>
-        <p class="muted small">
-          Aegis classifies road and traffic conditions only. It performs
-          <strong>no facial recognition</strong>, <strong>no number-plate reading</strong>,
-          and <strong>no tracking</strong> of any individual or vehicle across frames.
-          Frames are classified in aggregate and not retained. On the DGX Spark this runs
-          fully on-premises — no images leave the building.
-        </p>
-      </section>
-    </aside>
+    <div id="map" role="application" aria-label="Map of TfL cameras in Zone 1"></div>
+    <section id="detail" hidden aria-live="polite"></section>
   </main>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="/app.js?v=osm"></script>
-  <script>
-    // Cached app.js still requests CARTO. Drop every tile layer and use OSM.
-    map.eachLayer(function (layer) {
-      if (layer instanceof L.TileLayer) map.removeLayer(layer);
-    });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: "© OpenStreetMap",
-    }).addTo(map);
-  </script>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

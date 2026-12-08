@@ -3,10 +3,6 @@
     {
       "source": "/api/:path*",
       "destination": "https://cursorhackathon--aegis-api.us-east.modal.run/api/:path*"
-    },
-    {
-      "source": "/thumbs/:path*",
-      "destination": "https://cursorhackathon--aegis-api.us-east.modal.run/thumbs/:path*"
     }
   ]
 }
