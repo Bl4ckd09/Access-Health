@@ -98,11 +98,9 @@ INCIDENT_CATEGORIES = {"collision", "lane_blocked", "emergency", "hazard", "stan
 DATA_DIR = Path(os.environ.get("AEGIS_DATA_DIR", str(Path(__file__).resolve().parent.parent / "data")))
 INCIDENTS_JSONL = DATA_DIR / "incidents.jsonl"
 SNAPSHOT_DIR = DATA_DIR / "snapshots"        # offline-demo fallback frames
-THUMB_DIR = DATA_DIR / "thumbs"              # saved source frames for the log
 
 # --- Replay / offline mode (demo fallback if venue network dies) ---
 REPLAY_MODE = os.environ.get("AEGIS_REPLAY", "0") == "1"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-THUMB_DIR.mkdir(parents=True, exist_ok=True)
 SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)

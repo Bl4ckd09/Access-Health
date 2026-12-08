@@ -77,7 +77,6 @@ class FakeState:
 
 @pytest.fixture
 def rig(monkeypatch, tmp_path):
-    monkeypatch.setattr(config, "THUMB_DIR", tmp_path)
     monkeypatch.setattr(config, "INCIDENTS_JSONL", tmp_path / "i.jsonl")
     monkeypatch.setattr(config, "SWEEP_BATCH", 10)
     monkeypatch.setattr(config, "CLASSIFY_TTL_SECONDS", 600)

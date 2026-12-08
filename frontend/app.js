@@ -138,7 +138,6 @@ async function refresh() {
     $("briefing").hidden = !brief?.text;
     if (brief?.text) {
       $("briefing-text").textContent = brief.text;
-      $("briefing-when").textContent = `Written by AI ${ago(brief.generated_at)}`;
     }
   } catch {
     $("status").textContent = "Waking up the server…";

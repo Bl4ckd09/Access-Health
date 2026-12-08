@@ -15,6 +15,9 @@ from .models import Camera
 from .store import IncidentStore
 
 
+MAX_BATCHES_IN_FLIGHT = 3
+
+
 class Detector:
     def __init__(self, state, store: IncidentStore) -> None:
         self.state = state          # AppState (httpx client + cameras)
@@ -76,23 +79,32 @@ class Detector:
               f"{config.SWEEP_BATCH}/batch every {config.BATCH_INTERVAL_SECONDS}s, "
               f"concurrency={config.DETECT_CONCURRENCY}, active window "
               f"{config.ACTIVE_WINDOW_SECONDS:.0f}s, ttl {config.CLASSIFY_TTL_SECONDS:.0f}s")
+        in_flight: set[asyncio.Task] = set()
         while not self._stop:
             if not self.state.is_active() or not self.state.available:
                 await asyncio.sleep(5)       # idle: no Nebius calls
                 continue
-            t0 = time.monotonic()
-            try:
-                n = await self.tick()
-            except Exception as e:
-                print(f"[detector] batch error: {e}")
-                n = 0
-            if n:
-                print(f"[detector] batch #{self.store.sweeps} ({n} cams) in "
-                      f"{time.monotonic() - t0:.0f}s | cursor={self._cursor}/{len(self.state.available)} "
-                      f"scanned={self.store.scanned_count()} incidents={len(self.store.incidents())}")
-            if self._stop:
-                break
-            await asyncio.sleep(config.BATCH_INTERVAL_SECONDS if n else 1)
+            # Overlap batches: start a new one every BATCH_INTERVAL even while earlier ones
+            # still wait on the model. The semaphore caps calls in flight, and MAX_BATCHES_IN_FLIGHT
+            # stops a slow model from building a backlog. Start rate stays SWEEP_BATCH per interval.
+            in_flight = {t for t in in_flight if not t.done()}
+            if len(in_flight) < MAX_BATCHES_IN_FLIGHT:
+                in_flight.add(asyncio.create_task(self._timed_tick()))
+            await asyncio.sleep(config.BATCH_INTERVAL_SECONDS)
+        for t in in_flight:
+            t.cancel()
+
+    async def _timed_tick(self) -> None:
+        t0 = time.monotonic()
+        try:
+            n = await self.tick()
+        except Exception as e:
+            print(f"[detector] batch error: {e}")
+            return
+        if n:
+            print(f"[detector] batch ({n} cams) in {time.monotonic() - t0:.0f}s | "
+                  f"cursor={self._cursor}/{len(self.state.available)} "
+                  f"scanned={self.store.scanned_count()} incidents={len(self.store.incidents())}")
 
     def start(self) -> None:
         self.task = asyncio.create_task(self.run())

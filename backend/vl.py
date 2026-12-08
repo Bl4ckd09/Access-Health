@@ -213,11 +213,11 @@ async def classify_frame(client: httpx.AsyncClient, image_bytes: bytes) -> Optio
 # --- briefing: text summary ---------------------------------------------------
 def _briefing_prompt(summary_text: str) -> str:
     return (
-        "You are the duty officer at a road-traffic control room. Write a concise "
-        "(2-4 sentence) situational briefing for the operators based ONLY on the "
+        "You are the duty officer at a road-traffic control room. Write ONE sentence of at most "
+        "25 words that tells a reader what matters on the roads right now, based ONLY on the "
         "incident data below. Be factual and specific about categories and locations. "
         "Do not mention any people or vehicles individually. If there are no active "
-        "incidents, say conditions are nominal.\n\n"
+        "incidents, say the roads in view look clear.\n\n"
         f"INCIDENT DATA:\n{summary_text}"
     )
 
