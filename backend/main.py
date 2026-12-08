@@ -46,6 +46,7 @@ class AppState:
         self.disruptions: DisruptionPoller | None = None
         self.briefing: BriefingGenerator | None = None
         self.last_api_request: float | None = None   # time.monotonic() of last /api/* GET
+        self.on_persist = None                       # called after saving labels (Modal: volume commit)
 
     def touch(self) -> None:
         self.last_api_request = time.monotonic()
@@ -68,6 +69,27 @@ class AppState:
 state = AppState()
 
 
+STATES_PATH = config.DATA_DIR / "last_states.json"   # labels only: no images, no people
+
+
+def _save_states() -> None:
+    tmp = STATES_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state.store.dump()))
+    tmp.replace(STATES_PATH)
+    if state.on_persist:          # Modal: commit the volume so the next container sees it
+        state.on_persist()
+
+
+async def _persist_loop() -> None:
+    while True:
+        await asyncio.sleep(60)
+        if state.store.dirty:
+            try:
+                await asyncio.to_thread(_save_states)
+            except Exception as e:
+                print(f"[persist] save failed: {e}")
+
+
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
     state.client = httpx.AsyncClient(headers={"User-Agent": "Aegis/1.0 (hackathon)"})
@@ -86,6 +108,13 @@ async def lifespan(app: FastAPI):
             print(f"[startup] REPLAY: seeded {len(seeded)} incidents from snapshot")
         except OSError as e:
             print(f"[startup] REPLAY: no incidents snapshot ({e})")
+    elif STATES_PATH.exists():
+        try:
+            state.store.restore(json.loads(STATES_PATH.read_text()))
+            print(f"[startup] restored {state.store.scanned_count()} saved camera labels")
+        except (OSError, ValueError) as e:
+            print(f"[startup] could not restore saved labels ({e})")
+    persist = asyncio.create_task(_persist_loop())
     state.detector = Detector(state, state.store)
     state.detector.start()
     state.disruptions = DisruptionPoller(state, state.store)
@@ -100,6 +129,10 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        persist.cancel()
+        if state.store.dirty:
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(_save_states)
         if state.detector:
             await state.detector.stop()
         if state.disruptions:
@@ -140,6 +173,8 @@ async def health():
         "cameras_monitored": len(state.available),
         **vl.budget(),
         "scanned": state.store.scanned_count(),
+        "fresh": state.store.fresh_count(config.CLASSIFY_TTL_SECONDS),
+        "fresh_window_s": config.CLASSIFY_TTL_SECONDS,
         "sweeps": state.store.sweeps,
         "incidents": len(state.store.incidents()),
         "last_scan_at": state.store.last_scan_at,

@@ -17,9 +17,22 @@
     <h1>Access Health</h1>
     <p class="lede">Live road incidents across central London, detected by AI from TfL cameras, with detected people blurred.</p>
     <p class="privacy">Before any frame reaches the AI, people and number plates the detector finds are blurred. No camera image is stored.</p>
+    <p class="headline" id="headline" hidden></p>
+    <section class="briefing" id="briefing" hidden aria-live="polite">
+      <h2>Operator briefing</h2>
+      <p id="briefing-text"></p>
+      <p class="when" id="briefing-when"></p>
+    </section>
     <h2 class="list-title"><span>Incidents now</span><span id="status">Connecting…</span></h2>
     <ul class="legend" id="legend"></ul>
     <ul id="incidents" aria-live="polite"></ul>
+    <details class="how">
+      <summary>How it works</summary>
+      <p>Every few minutes, while someone is watching, each camera's latest frame is fetched from TfL.
+      A small detector (NanoDet) blurs the people and number plates it finds. The blurred frame goes to a
+      vision model (GLM-5.3-Flash on Nebius), which returns one label. Only the label is kept.
+      Labels are compared with TfL's own disruption feed to show what the cameras saw first.</p>
+    </details>
     <p class="foot">Zones 1 and 2. Data: TfL JamCams. Code on <a href="https://github.com/Bl4ckd09/Access-Health" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   </aside>
   <main>

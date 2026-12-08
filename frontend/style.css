@@ -13,6 +13,14 @@ aside { padding: 26px 24px; overflow-y: auto; background: var(--white); display:
 h1 { font-stretch: 68%; font-weight: 800; font-size: 2.9rem; line-height: 0.9; letter-spacing: -0.01em; margin: 0 0 14px; }
 .lede { margin: 0 0 18px; font-size: 1.05rem; }
 .privacy { margin: 0 0 22px; padding-left: 14px; border-left: 6px solid var(--ink); font-size: 0.92rem; }
+.headline { margin: 0 0 18px; padding: 10px 12px; background: #fde9b3; font-weight: 700; font-size: 0.95rem; }
+.briefing { margin: 0 0 22px; }
+.briefing h2, .how summary { font-stretch: 85%; font-size: 1.1rem; margin: 0 0 4px; }
+.briefing p { margin: 0; font-size: 0.92rem; }
+.briefing .when { color: var(--graphite); font-size: 0.8rem; margin-top: 4px; }
+.how { margin: 18px 0 0; font-size: 0.88rem; }
+.how summary { cursor: pointer; font-weight: 700; }
+.how p { margin: 6px 0 0; color: var(--graphite); }
 .list-title { font-stretch: 85%; font-size: 1.1rem; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 #status { color: var(--graphite); font-weight: 400; font-size: 0.82rem; font-stretch: 100%; text-align: right; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--graphite); margin: 0 0 12px; padding: 0; list-style: none; }

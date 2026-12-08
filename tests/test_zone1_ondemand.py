@@ -165,3 +165,19 @@ def test_daily_cap_blocks_calls(monkeypatch):
     assert codes == [200, 200, 503]
     assert client.post.call_count == 2
     assert vl.budget() == {"calls_today": 2, "daily_cap": 2}
+
+
+def test_labels_survive_restart(tmp_path, monkeypatch):
+    """Saved labels (no images) are restored by a fresh store, and invalid rows are ignored."""
+    from backend.store import IncidentStore
+    from backend.models import Camera
+    s1 = IncidentStore()
+    cam = Camera(id="c1", name="Bank", lat=51.51, lon=-0.09, image_url="x", available=True)
+    s1.record(cam, {"category": "collision", "confidence": 0.9, "description": "two cars"})
+    assert s1.dirty
+    saved = s1.dump()
+    assert not s1.dirty and all("jpg" not in str(v) for v in saved[0].values() if v)
+    s2 = IncidentStore()
+    s2.restore(saved + [{"camera_id": "bad", "category": "not-a-category"}])
+    assert [x["camera_id"] for x in s2.incidents()] == ["c1"]
+    assert s2.fresh_count(600) == 0  # restored labels are not fresh: they get re-checked

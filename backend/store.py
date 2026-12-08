@@ -27,6 +27,7 @@ class IncidentStore:
         self.sweeps = 0
         self._classified_mono: dict[str, float] = {}   # camera_id -> time.monotonic() of last result
         self.last_scan_at: Optional[str] = None
+        self.dirty = False                 # states changed since the last save to disk
 
     def seed(self, states: list[dict]) -> None:
         """Pre-populate from a saved snapshot (replay mode) so the HUD is
@@ -63,6 +64,7 @@ class IncidentStore:
             state["official_logged_at"] = None
             state["lead_time_seconds"] = None
         self.states[cam.id] = state
+        self.dirty = True
         self.classifications += 1
         self._classified_mono[cam.id] = time.monotonic()
         self.last_scan_at = now
@@ -98,3 +100,22 @@ class IncidentStore:
 
     def scanned_count(self) -> int:
         return len(self.states)
+
+    def fresh_count(self, ttl: float) -> int:
+        """Cameras classified by this process within the last ttl seconds."""
+        now = time.monotonic()
+        return sum(1 for t in self._classified_mono.values() if now - t < ttl)
+
+    # --- persistence: labels only, never images ---------------------------------
+    def dump(self) -> list[dict]:
+        self.dirty = False
+        return list(self.states.values())
+
+    def restore(self, states: list[dict]) -> None:
+        """Load the last saved labels after a restart. They are shown with their own
+        detected_at time and re-checked as soon as someone is watching."""
+        for st in states:
+            if st.get("camera_id") and st.get("category") in config.CATEGORIES:
+                self.states[st["camera_id"]] = st
+        times = [s.get("detected_at") for s in self.states.values() if s.get("detected_at")]
+        self.last_scan_at = max(times) if times else None

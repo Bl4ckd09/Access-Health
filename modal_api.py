@@ -88,5 +88,6 @@ def api():
                 print(f"[modal] volume commit failed: {e}")
 
         ripple.engine.load = load_and_commit
-    from backend.main import app as fastapi
-    return fastapi
+    from backend import main as backend_main
+    backend_main.state.on_persist = vol.commit   # saved labels survive scale-to-zero
+    return backend_main.app

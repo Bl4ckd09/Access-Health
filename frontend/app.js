@@ -113,14 +113,33 @@ function renderList() {
 
 async function refresh() {
   try {
-    const [st, inc, health] = await Promise.all([getJSON("/api/states"), getJSON("/api/incidents"), getJSON("/api/health")]);
+    const [st, inc, health, insight, brief] = await Promise.all([
+      getJSON("/api/states"), getJSON("/api/incidents"), getJSON("/api/health"),
+      getJSON("/api/insight").catch(() => null), getJSON("/api/briefing").catch(() => null)]);
     states = st;
     incidents = inc.filter((x) => cameras.has(x.camera_id));
     for (const [id, m] of markers) m.setStyle(styleFor(states[id]));
     renderList();
+    const mins = Math.round(health.fresh_window_s / 60);
     $("status").textContent = health.calls_today >= health.daily_cap
       ? "Daily AI budget reached. Showing the last results."
-      : `${health.scanned} of ${health.cameras_monitored} cameras checked`;
+      : health.fresh
+        ? `${health.cameras_monitored} cameras · ${health.fresh} checked in the last ${mins} min`
+        : health.last_scan_at
+          ? `${health.cameras_monitored} cameras · showing results from ${ago(health.last_scan_at)}, refreshing now`
+          : `${health.cameras_monitored} cameras · first check under way`;
+    const ahead = insight?.not_in_feed || 0;
+    const best = insight?.best_lead;
+    $("headline").hidden = !(ahead || best);
+    $("headline").textContent = [
+      ahead ? `${ahead} incident${ahead === 1 ? "" : "s"} seen on camera that TfL hasn't logged yet.` : "",
+      best ? `Best lead: ${Math.round(best.lead_time_seconds / 60)} min before TfL at ${best.common_name}.` : "",
+    ].filter(Boolean).join(" ");
+    $("briefing").hidden = !brief?.text;
+    if (brief?.text) {
+      $("briefing-text").textContent = brief.text;
+      $("briefing-when").textContent = `Written by AI ${ago(brief.generated_at)}`;
+    }
   } catch {
     $("status").textContent = "Waking up the server…";
   }
