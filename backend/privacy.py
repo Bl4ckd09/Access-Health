@@ -28,8 +28,8 @@ PERSON_THRESHOLD = 0.20     # low on purpose: a missed person is worse than an e
 VEHICLE_THRESHOLD = 0.30
 PLATE_BAND = 0.40           # bottom share of a vehicle box that gets blurred (front/rear plate area)
 PAD = 0.15                  # grow person boxes so heads and limbs at the edge are covered
-MAX_PERSON_H = 0.35         # a real pedestrian on a JamCam is never this tall: bigger "person" boxes are
-MAX_PERSON_AREA = 0.06      # false hits on poles and buildings, and blanking them hides the road
+MAX_PERSON_H = 0.25         # a real pedestrian on a JamCam is never this tall: bigger "person" boxes are
+MAX_PERSON_AREA = 0.03      # false hits on poles and buildings, and blanking them hides the road
 
 _SIZE = 416
 _STRIDES = (8, 16, 32, 64)

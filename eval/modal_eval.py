@@ -32,7 +32,7 @@ REVISED_RULES = {
 
 
 @app.function(secrets=[modal.Secret.from_name("aegis-cloud")], timeout=1200, max_containers=1)
-def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool) -> list[dict]:
+def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale: int = 1) -> list[dict]:
     import asyncio
     import time
 
@@ -55,6 +55,11 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool) -> list[
         out = []
         async with httpx.AsyncClient() as client:
             for name, img in frames:
+                if upscale > 1:   # bigger image = more image tokens = more detail for small barriers
+                    import cv2, numpy as np
+                    im = cv2.imdecode(np.frombuffer(img, np.uint8), 1)
+                    img = cv2.imencode(".jpg", cv2.resize(im, None, fx=upscale, fy=upscale, interpolation=cv2.INTER_CUBIC),
+                                       [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes()
                 t0 = time.monotonic()
                 r = await vl.classify_frame(client, img)
                 row = {"file": name, "pred": (r or {}).get("category"), "conf": (r or {}).get("confidence"),
@@ -81,28 +86,34 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool) -> list[
 
 
 @app.local_entrypoint()
-def main():
-    rows = [r for r in json.loads(Path("eval/frames/manifest.json").read_text()) if r["label"]]
+def main(manifest: str = "eval/frames/manifest.json", arms_only: str = ""):
+    rows = [r for r in json.loads(Path(manifest).read_text()) if r["label"]]
     frames = [(r["file"], Path("eval/frames", r["file"]).read_bytes()) for r in rows]
     gold = {r["file"]: r["label"] for r in rows}
     arms = [("GLM-5.3-Flash, current prompt", "zai-org/GLM-5.3-Flash", False),
             ("GLM-5.3-Flash, revised prompt", "zai-org/GLM-5.3-Flash", True),
-            ("Nemotron-3.5-Super-VL, revised prompt", "nvidia/Nemotron-3.5-Super-VL", True)]
-    calls = [run_arm.spawn(frames, m, rev) for _, m, rev in arms]
+            ("Nemotron-3.5-Super-VL, revised prompt", "nvidia/Nemotron-3.5-Super-VL", True),
+            ("GLM-5.3-Flash, current prompt, 2x image", "zai-org/GLM-5.3-Flash", False, 2)]
+    if arms_only:
+        arms = [a for a in arms if arms_only in a[0]]
+    calls = [run_arm.spawn(frames, *a[1:]) for a in arms]
     report = {}
-    for (name, _, _), call in zip(arms, calls):
+    for (name, *_), call in zip(arms, calls):
         res = call.get()
         pos = [x for x in res if gold[x["file"]] == "roadworks"]
-        neg = [x for x in res if gold[x["file"]] == "clear"]
+        neg = [x for x in res if gold[x["file"]] == "clear"] or [None]
         acc = sum(x["pred"] == gold[x["file"]] for x in res) / len(res)
         recall = sum(x["pred"] == "roadworks" for x in pos) / len(pos)
-        false_alarms = sum(x["pred"] not in ("clear", None) for x in neg)
+        false_alarms = sum(x["pred"] not in ("clear", None) for x in neg if x)
         failed = sum(x["pred"] is None for x in res)
         secs = sorted(x["secs"] for x in res)
         report[name] = res
         print(f"{name}: accuracy {acc:.0%} | roadworks found {recall:.0%} ({sum(x['pred']=='roadworks' for x in pos)}/{len(pos)})"
               f" | false alarms {false_alarms}/{len(neg)} | no answer {failed} | median {secs[len(secs)//2]}s")
-    Path("eval/results.json").write_text(json.dumps(report, indent=1))
+    if manifest.endswith("manifest.json"):
+        Path("eval/results.json").write_text(json.dumps(report, indent=1))
+    for name, res in report.items():
+        print(name, [(x["file"][:30], x["pred"], x["conf"]) for x in res])
     for name, res in report.items():
         whys = [x["why"] for x in res if x.get("why")]
         if whys:
