@@ -93,19 +93,34 @@ async function showDetail(id) {
   }
 }
 
+// Incidents are grouped by type, each group collapsed to one row with a count, so the
+// list stays short and "How it works" is visible without scrolling. Open groups stay open
+// across the 30 s refresh.
+const openGroups = new Set();
+
 function renderList() {
   const ul = $("incidents");
   if (!incidents.length) {
     ul.innerHTML = `<li><p class="empty">No incidents right now. Roads in view look clear.</p></li>`;
     return;
   }
-  ul.innerHTML = incidents.map((x) => `
-    <li><button data-id="${esc(x.camera_id)}" style="--c:var(--${x.category})">
-      <span class="bar"></span>
-      <span><strong>${LABELS[x.category] || x.category}</strong><br>${esc(x.common_name)}${lead(x) ? `<br><em class="lead">${lead(x)}</em>` : ""}</span>
-      <span class="ago">${ago(x.detected_at)}</span>
-    </button></li>`).join("");
-  ul.querySelectorAll("button").forEach((b) => {
+  const groups = Object.keys(LABELS)
+    .map((cat) => [cat, incidents.filter((x) => x.category === cat)])
+    .filter(([, xs]) => xs.length);
+  ul.innerHTML = groups.map(([cat, xs]) => `
+    <li><details data-cat="${cat}" ${openGroups.has(cat) ? "open" : ""} style="--c:var(--${cat})">
+      <summary><span class="bar"></span><strong>${LABELS[cat]}</strong><span class="count">${xs.length}</span></summary>
+      <ul class="group">${xs.map((x) => `
+        <li><button data-id="${esc(x.camera_id)}">
+          <span>${esc(x.common_name)}${lead(x) ? `<br><em class="lead">${lead(x)}</em>` : ""}</span>
+          <span class="ago">${ago(x.detected_at)}</span>
+        </button></li>`).join("")}
+      </ul>
+    </details></li>`).join("");
+  ul.querySelectorAll("details").forEach((d) => {
+    d.addEventListener("toggle", () => (d.open ? openGroups.add(d.dataset.cat) : openGroups.delete(d.dataset.cat)));
+  });
+  ul.querySelectorAll("button[data-id]").forEach((b) => {
     b.onclick = () => {
       const c = cameras.get(b.dataset.id);
       if (c) map.setView([c.lat, c.lon], 16);
