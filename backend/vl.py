@@ -36,24 +36,24 @@ STRICT PRIVACY RULES (mandatory):
 - Do NOT read number plates or identify or track any specific vehicle.
 
 Categories:
-- clear: traffic is flowing freely with no issue
-- congestion: traffic is visibly heavy, dense, slow-moving, queuing, or stationary in the lanes
-- accident: vehicles are UNMISTAKABLY collided, crashed, or overturned
-- stalled_vehicle: a single vehicle is clearly stopped/broken down in a live lane or hard shoulder
-- hazard: clear debris, flooding, smoke or fire on the carriageway
-- obscured: image is black, frozen, or so heavily blurred/corrupted that the road is unreadable
+- clear: traffic moving normally. Busy but moving traffic is still clear.
+- collision: vehicles have UNMISTAKABLY collided, crashed or overturned
+- lane_blocked: a stopped or broken-down vehicle, obstruction or debris blocks a live lane
+- emergency: police, ambulance or fire vehicles stopped on scene, or a cordon or closure in place
+- hazard: flooding or standing water, a fallen tree, smoke or fire on the carriageway
+- standstill: traffic in the lanes is fully stopped in a long queue, not just slow
+- roadworks: cones, barriers, works vehicles or temporary traffic lights in the road
+- obscured: image is black, frozen, or so corrupted that the road is unreadable
 
 DECISION RULES:
-- Distinguish clear vs congestion by how the traffic is MOVING: free-flowing = clear;
-  heavy / dense / slow / queuing / stationary = congestion.
-- Use "accident", "stalled_vehicle" or "hazard" ONLY when the evidence is obvious and
-  unambiguous. If you are unsure whether one of these applies, do NOT use it — choose
-  "congestion" or "clear" instead.
+- Heavy or slow traffic that is still moving is "clear". Use "standstill" only for stopped queues.
+- Use collision, lane_blocked, emergency or hazard ONLY when the evidence is obvious and
+  unambiguous. If unsure, choose "clear" (or "standstill" / "roadworks" if those are obvious).
 - A large vehicle (bus, lorry, coach) driving, turning, or passing close to the camera is
-  NORMAL — it is NOT an accident or a stalled vehicle.
-- Rain, glare, wet road, or darkness alone is NOT a hazard and NOT "obscured" — if the road
-  is simply wet or hard to see but appears normal, judge it as clear or congestion. Use
+  NORMAL. It is NOT a collision or a blocked lane.
+- Rain, glare, wet road, or darkness alone is NOT a hazard and NOT "obscured". Use
   "obscured" only when the image itself is genuinely unusable.
+- Blurred patches in the frame are privacy redactions. Ignore them.
 
 Set confidence to honestly reflect certainty: ~0.9+ only when obvious, ~0.5-0.7 when ambiguous.
 Respond with JSON only: category, confidence (0-1), and a one-sentence description of road conditions only."""
@@ -125,14 +125,41 @@ async def _wait_out_rate_limit() -> None:
         await asyncio.sleep(delay)
 
 
+# --- spending cap: every paid model call goes through _post_chat ---------------
+_budget = {"day": None, "calls": 0}
+
+
+def budget() -> dict:
+    """Calls made today (UTC) against config.DAILY_CALL_CAP."""
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    if _budget["day"] != today:
+        _budget.update(day=today, calls=0)
+    return {"calls_today": _budget["calls"], "daily_cap": config.DAILY_CALL_CAP}
+
+
+def _spend() -> bool:
+    """Count one paid call. False once today's cap is reached (the call must not be made)."""
+    if budget()["calls_today"] >= config.DAILY_CALL_CAP:
+        return False
+    _budget["calls"] += 1
+    return True
+
+
+_OVER_BUDGET = httpx.Response(503, json={"error": "daily model budget reached"})
+
+
 async def _post_chat(client: httpx.AsyncClient, url: str, payload: dict) -> httpx.Response:
-    """POST /chat/completions. One retry after Retry-After on HTTP 429."""
+    """POST /chat/completions. One retry after Retry-After on HTTP 429. Stops at the daily cap."""
     await _wait_out_rate_limit()
     headers = _auth_headers()
+    if not _spend():
+        return _OVER_BUDGET
     r = await client.post(url, json=payload, headers=headers, timeout=config.VL_TIMEOUT_SECONDS)
     if r.status_code == 429:
         _honor_429(r)
         await _wait_out_rate_limit()
+        if not _spend():
+            return _OVER_BUDGET
         r = await client.post(url, json=payload, headers=headers, timeout=config.VL_TIMEOUT_SECONDS)
     return r
 

@@ -34,17 +34,16 @@ image = (
     .pip_install_from_requirements("requirements.txt")
     .env({
         "AEGIS_DATA_DIR": "/data",
-        "AEGIS_BBOX": "51.488,-0.200,51.534,-0.068",   # TfL Zone 1 (lat_min,lon_min,lat_max,lon_max)
+        "AEGIS_BBOX": "51.450,-0.270,51.572,0.005",   # approx. TfL Zones 1-2 (lat_min,lon_min,lat_max,lon_max)
         "AEGIS_RIPPLE_RADIUS": "4500",
         "AEGIS_VL_OPENAI_URL": NEBIUS,
         "AEGIS_VL_MODEL": VL_MODEL,
         "AEGIS_BRIEFING_URL": NEBIUS,
         "AEGIS_BRIEFING_MODEL": BRIEFING_MODEL,
         "AEGIS_BRIEFING_MAX_TOKENS": "1500",
-        # 8 cameras / 12s = 40 RPM, under Token Factory's published 60 RPM baseline.
         # No camera cap: the map shows every Zone 1 camera. The sweep still
         # classifies 8 at a time, so the rate limit does not grow with the map.
-        "AEGIS_SWEEP_BATCH": "8",
+        "AEGIS_SWEEP_BATCH": "11",  # 11 per 12 s = 55 RPM, under Token Factory's 60 RPM baseline
         "AEGIS_BATCH_INTERVAL": "12",
         "AEGIS_CONCURRENCY": "4",
         "AEGIS_UI_REV": "esri-dark",

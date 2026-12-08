@@ -53,14 +53,14 @@ def test_classify_retries_429_then_parses(monkeypatch):
         if calls["n"] == 1:
             return httpx.Response(429, headers={"Retry-After": "2"})
         return httpx.Response(200, json={"choices": [{"message": {"content":
-            '{"category":"congestion","confidence":0.8,"description":"queuing"}'}}]})
+            '{"category":"standstill","confidence":0.8,"description":"queuing"}'}}]})
 
     async def run():
         async with _client(handler) as client:
             return await vl.classify_frame(client, b"jpeg")
 
     result = asyncio.run(run())
-    assert result["category"] == "congestion"
+    assert result["category"] == "standstill"
     assert calls["n"] == 2
     assert waits["n"] >= 2
 

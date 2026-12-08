@@ -152,3 +152,16 @@ def test_api_get_marks_active_but_not_other_paths():
     assert state.last_api_request is None
     c.get("/api/states")
     assert state.is_active()
+
+
+def test_daily_cap_blocks_calls(monkeypatch):
+    """At the cap, _post_chat returns 503 without calling the model."""
+    from backend import vl
+    monkeypatch.setattr(config, "DAILY_CALL_CAP", 2)
+    vl._budget.update(day=None, calls=0)
+    client = AsyncMock()
+    client.post = AsyncMock(return_value=vl.httpx.Response(200, json={}))
+    codes = [asyncio.run(vl._post_chat(client, "http://x", {})).status_code for _ in range(3)]
+    assert codes == [200, 200, 503]
+    assert client.post.call_count == 2
+    assert vl.budget() == {"calls_today": 2, "daily_cap": 2}

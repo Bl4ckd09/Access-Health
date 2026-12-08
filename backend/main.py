@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, geo, privacy, smb, tfl
+from . import config, geo, privacy, smb, tfl, vl
 from .briefing import BriefingGenerator
 from .detector import Detector
 from .disruptions import DisruptionPoller
@@ -138,6 +138,7 @@ async def health():
         "spatial_backend": geo.backend_name(),
         "cameras_total": len(state.cameras),
         "cameras_monitored": len(state.available),
+        **vl.budget(),
         "scanned": state.store.scanned_count(),
         "sweeps": state.store.sweeps,
         "incidents": len(state.store.incidents()),

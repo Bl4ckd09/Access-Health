@@ -86,9 +86,13 @@ MATCH_TIME_WINDOW_S = float(os.environ.get("AEGIS_MATCH_WINDOW_S", str(6 * 3600)
 BRIEFING_INTERVAL_SECONDS = int(os.environ.get("AEGIS_BRIEFING_INTERVAL", "120"))
 
 # --- Categories (fixed enum the VL model must choose from) ---
-CATEGORIES = ["clear", "congestion", "accident", "stalled_vehicle", "hazard", "obscured"]
-# Anything not "clear" / "obscured" is an actionable incident.
-INCIDENT_CATEGORIES = {"congestion", "accident", "stalled_vehicle", "hazard"}
+CATEGORIES = ["clear", "collision", "lane_blocked", "emergency", "hazard", "standstill", "roadworks", "obscured"]
+# Anything not "clear" / "obscured" is an actionable incident. Ordinary busy traffic is "clear" on purpose.
+# Hard spending cap: paid model calls per UTC day (vision + briefing). At ~1k tokens/image on
+# GLM-5.3-Flash this is roughly $0.50-1.50 a day at most. Calls past the cap are not made.
+DAILY_CALL_CAP = int(os.environ.get("AEGIS_DAILY_CALL_CAP", "3000"))
+
+INCIDENT_CATEGORIES = {"collision", "lane_blocked", "emergency", "hazard", "standstill", "roadworks"}
 
 # --- Storage ---
 DATA_DIR = Path(os.environ.get("AEGIS_DATA_DIR", str(Path(__file__).resolve().parent.parent / "data")))

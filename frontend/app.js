@@ -1,16 +1,23 @@
 // Access Health HUD: Zone 1 cameras, live incident labels, blurred frames on demand.
-const ZONE1 = [[51.488, -0.200], [51.534, -0.068]]; // matches AEGIS_BBOX in modal_api.py
+const AREA = [[51.450, -0.270], [51.572, 0.005]]; // Zones 1-2, matches AEGIS_BBOX in modal_api.py
 const POLL_MS = 30_000;
 const LABELS = {
-  accident: "Accident", hazard: "Hazard", congestion: "Congestion",
-  stalled_vehicle: "Stalled vehicle", obscured: "Camera unclear", clear: "Clear",
+  collision: "Collision", lane_blocked: "Lane blocked", emergency: "Emergency on scene",
+  hazard: "Flooding or hazard", standstill: "Standstill traffic", roadworks: "Roadworks",
+  obscured: "Camera unclear", clear: "Clear",
 };
 
 const css = (n) => getComputedStyle(document.body).getPropertyValue(`--${n}`).trim();
-const map = L.map("map").fitBounds(ZONE1, { padding: [12, 12] });
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-  attribution: "Tiles &copy; Esri &middot; Cameras &copy; TfL", maxZoom: 16,
-}).addTo(map);
+const map = L.map("map").fitBounds(AREA, { padding: [12, 12] });
+// Basemap: ?tiles=osm for OpenStreetMap, otherwise Esri World Street Map (both full colour).
+const TILES = {
+  street: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+           "Tiles &copy; Esri &middot; Cameras &copy; TfL"],
+  osm: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "&copy; OpenStreetMap contributors &middot; Cameras &copy; TfL"],
+};
+const [tileUrl, tileAttr] = TILES[new URLSearchParams(location.search).get("tiles")] || TILES.street;
+L.tileLayer(tileUrl, { attribution: tileAttr, maxZoom: 19 }).addTo(map);
 
 const $ = (id) => document.getElementById(id);
 const markers = new Map(); // camera id -> circle marker
@@ -26,6 +33,12 @@ const ago = (iso) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
   return m < 1 ? "just now" : `${m} min ago`;
 };
+// "Seen first on camera": TfL's feed has not logged it yet, or logged it after the camera saw it.
+function lead(x) {
+  if (!x.matched_disruption_id) return "Not in TfL feed yet";
+  if (x.lead_time_seconds > 60) return `Seen ${Math.round(x.lead_time_seconds / 60)} min before TfL`;
+  return "";
+}
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function styleFor(cat) {
@@ -55,6 +68,7 @@ async function showDetail(id) {
     <p class="meta">${inc ? `Confidence ${Math.round(inc.confidence * 100)}%, ${ago(inc.detected_at)}` : states[id] ? "No incident in the latest check" : "Not checked yet"}</p>
     <figure class="frame"><span class="wait">Fetching and blurring the live frame…</span>
       <figcaption>Live frame, blurred. Not stored.</figcaption></figure>
+    ${inc && lead(inc) ? `<p class="lead">${lead(inc)}</p>` : ""}
     ${inc?.description ? `<p class="why">${esc(inc.description)}</p>` : ""}`;
   d.querySelector(".close").onclick = () => { d.hidden = true; markers.get(id)?.getElement()?.focus?.(); };
   d.querySelector(".close").focus();
@@ -85,7 +99,7 @@ function renderList() {
   ul.innerHTML = incidents.map((x) => `
     <li><button data-id="${esc(x.camera_id)}" style="--c:var(--${x.category})">
       <span class="bar"></span>
-      <span><strong>${LABELS[x.category] || x.category}</strong><br>${esc(x.common_name)}</span>
+      <span><strong>${LABELS[x.category] || x.category}</strong><br>${esc(x.common_name)}${lead(x) ? `<br><em class="lead">${lead(x)}</em>` : ""}</span>
       <span class="ago">${ago(x.detected_at)}</span>
     </button></li>`).join("");
   ul.querySelectorAll("button").forEach((b) => {
@@ -104,7 +118,9 @@ async function refresh() {
     incidents = inc.filter((x) => cameras.has(x.camera_id));
     for (const [id, m] of markers) m.setStyle(styleFor(states[id]));
     renderList();
-    $("status").textContent = `${health.scanned} of ${health.cameras_monitored} cameras checked`;
+    $("status").textContent = health.calls_today >= health.daily_cap
+      ? "Daily AI budget reached. Showing the last results."
+      : `${health.scanned} of ${health.cameras_monitored} cameras checked`;
   } catch {
     $("status").textContent = "Waking up the server…";
   }
