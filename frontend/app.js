@@ -9,14 +9,14 @@ const LABELS = {
 
 const css = (n) => getComputedStyle(document.body).getPropertyValue(`--${n}`).trim();
 const map = L.map("map").fitBounds(AREA, { padding: [12, 12] });
-// Basemap: ?tiles=osm for OpenStreetMap, otherwise Esri World Street Map (both full colour).
+// Basemap: OpenStreetMap by default (light-use tile policy suits a portfolio demo); ?tiles=street for Esri.
 const TILES = {
   street: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
            "Tiles &copy; Esri &middot; Cameras &copy; TfL"],
   osm: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         "&copy; OpenStreetMap contributors &middot; Cameras &copy; TfL"],
 };
-const [tileUrl, tileAttr] = TILES[new URLSearchParams(location.search).get("tiles")] || TILES.street;
+const [tileUrl, tileAttr] = TILES[new URLSearchParams(location.search).get("tiles")] || TILES.osm;
 L.tileLayer(tileUrl, { attribution: tileAttr, maxZoom: 19 }).addTo(map);
 
 const $ = (id) => document.getElementById(id);
