@@ -262,3 +262,17 @@ modal_vllm.py   Modal app: Nemotron-Nano-12B-v2-VL (FP8) on vLLM, H100 (cloud fa
 vllm_serve.sh · serverctl.sh · run.sh · sync.sh   serve the VLM / run the app (daemon or foreground) / rsync to hp15
 DEMO.md · MIGRATION.md · HANDOFF.md               demo script · Spark migration checklist · session handoff
 ```
+
+### C — Live, Zone 1 only (Modal CPU + Nebius + Vercel)
+```bash
+modal secret create aegis-cloud-z1 NEBIUS_API_KEY=... TFL_APP_KEY=...
+modal deploy modal_api.py        # -> https://<WORKSPACE>--aegis-api.modal.run
+```
+**Before deploying the frontend:** `frontend/vercel.json` contains the literal placeholder `<WORKSPACE>`.
+Replace it with your Modal workspace name (both rewrites), then deploy `frontend/` on Vercel.
+
+Cost controls: `AEGIS_BBOX` keeps only Zone 1 cameras; the sweep runs only while an `/api/*` GET arrived within
+`AEGIS_ACTIVE_WINDOW_S` (600 s) and never re-classifies a camera younger than `AEGIS_CLASSIFY_TTL_S` (600 s).
+Idle = no Nebius calls and the container scales to zero. Compare vision models with `scripts/vl_bakeoff.py`
+(needs `NEBIUS_API_KEY`). Note: a Volume `aegis-api-data` graph cached at another radius is reused as-is; delete
+`ripple/graph.graphml`, `pois.json`, `centrality.json` from it to rebuild at `AEGIS_RIPPLE_RADIUS=4500`.

@@ -45,6 +45,15 @@ class AppState:
         self.detector: Detector | None = None
         self.disruptions: DisruptionPoller | None = None
         self.briefing: BriefingGenerator | None = None
+        self.last_api_request: float | None = None   # time.monotonic() of last /api/* GET
+
+    def touch(self) -> None:
+        self.last_api_request = time.monotonic()
+
+    def is_active(self) -> bool:
+        """True while an /api/* GET arrived within ACTIVE_WINDOW_SECONDS."""
+        t = self.last_api_request
+        return t is not None and (time.monotonic() - t) <= config.ACTIVE_WINDOW_SECONDS
 
     @property
     def available(self) -> list[Camera]:
@@ -104,13 +113,28 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Aegis", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def no_cache_ui(request, call_next):
+    """The HUD script changed basemaps. Don't let a cached app.js keep the old tiles."""
+    path = request.url.path
+    if request.method == "GET" and path.startswith("/api/"):
+        state.touch()
+    response = await call_next(request)
+    if path == "/" or path.endswith((".js", ".css", ".html")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get("/api/health")
 async def health():
     return {
         "status": "ok",
         "model": config.VL_MODEL,
+        "vl_url": config.VL_OPENAI_URL,
         "detector_backend": "openai",
         "briefing_model": config.BRIEFING_MODEL,
+        "briefing_url": config.BRIEFING_URL,
+        "llm_auth": bool(config.LLM_API_KEY),
         "spatial_backend": geo.backend_name(),
         "cameras_total": len(state.cameras),
         "cameras_monitored": len(state.available),

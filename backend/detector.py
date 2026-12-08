@@ -28,6 +28,8 @@ class Detector:
         async with self.sem:
             if self._stop:
                 return
+            if self.store.is_fresh(cam.id, config.CLASSIFY_TTL_SECONDS):
+                return
             img = await tfl.get_frame(self.state.client, cam)
             if not img:
                 return
@@ -54,28 +56,44 @@ class Detector:
         await asyncio.gather(*(self._classify_one(c) for c in cams), return_exceptions=True)
         self.store.mark_sweep()
 
+    async def tick(self) -> int:
+        """One scheduling step. Returns the number of cameras sent for classification.
+        Idle (no recent /api/* GET) -> 0 and no model calls. Cameras whose last
+        result is younger than CLASSIFY_TTL_SECONDS are skipped."""
+        if not self.state.is_active():
+            return 0
+        cams = self.state.available
+        if not cams:
+            return 0
+        batch = [c for c in self._next_batch(cams)
+                 if not self.store.is_fresh(c.id, config.CLASSIFY_TTL_SECONDS)]
+        if not batch:
+            return 0
+        await self._scan_batch(batch)
+        return len(batch)
+
     async def run(self) -> None:
         print(f"[detector] start: {len(self.state.available)} cameras on map, rolling "
               f"{config.SWEEP_BATCH}/batch every {config.BATCH_INTERVAL_SECONDS}s, "
-              f"concurrency={config.DETECT_CONCURRENCY}")
+              f"concurrency={config.DETECT_CONCURRENCY}, active window "
+              f"{config.ACTIVE_WINDOW_SECONDS:.0f}s, ttl {config.CLASSIFY_TTL_SECONDS:.0f}s")
         while not self._stop:
-            cams = self.state.available
-            if not cams:
-                await asyncio.sleep(5)
+            if not self.state.is_active() or not self.state.available:
+                await asyncio.sleep(5)       # idle: no Nebius calls
                 continue
             t0 = time.monotonic()
-            batch = self._next_batch(cams)
             try:
-                await self._scan_batch(batch)
+                n = await self.tick()
             except Exception as e:
                 print(f"[detector] batch error: {e}")
-            elapsed = time.monotonic() - t0
-            print(f"[detector] batch #{self.store.sweeps} ({len(batch)} cams) in {elapsed:.0f}s "
-                  f"| cursor={self._cursor}/{len(cams)} scanned={self.store.scanned_count()} "
-                  f"incidents={len(self.store.incidents())}")
+                n = 0
+            if n:
+                print(f"[detector] batch #{self.store.sweeps} ({n} cams) in "
+                      f"{time.monotonic() - t0:.0f}s | cursor={self._cursor}/{len(self.state.available)} "
+                      f"scanned={self.store.scanned_count()} incidents={len(self.store.incidents())}")
             if self._stop:
                 break
-            await asyncio.sleep(config.BATCH_INTERVAL_SECONDS)
+            await asyncio.sleep(config.BATCH_INTERVAL_SECONDS if n else 1)
 
     def start(self) -> None:
         self.task = asyncio.create_task(self.run())

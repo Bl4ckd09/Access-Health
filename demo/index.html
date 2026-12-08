@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Access Health — disruption early-warning for London businesses</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <span class="logo">▲</span>
+      <div>
+        <h1>ACCESS HEALTH</h1>
+        <span class="tagline">Disruption early-warning for London small businesses · powered by NVIDIA</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px;">
+      <nav class="app-nav" style="display:flex;gap:14px;align-items:center;font-size:13px;">
+        <span style="color:var(--accent);font-weight:600;">Access Health</span>
+        <a id="financialHealthLink" href="#" target="_blank" rel="noopener"
+           style="color:var(--muted);text-decoration:none;" title="Find what your business is owed in rates relief and grants">Financial Health →</a>
+      </nav>
+      <div id="status" class="status">
+        <span class="dot" id="health-dot"></span>
+        <span id="status-text">connecting…</span>
+      </div>
+    </div>
+  </header>
+  <script>
+    // Sibling app (Financial Health / STELLA) runs on :5000 on the same host —
+    // host-relative so it works over the SSH tunnel (localhost) and direct on hp-15.
+    document.getElementById("financialHealthLink").href =
+      location.protocol + "//" + location.hostname + ":5000/";
+  </script>
+
+  <div id="leadbanner" class="leadbanner hidden">
+    <span class="lead-icon">⏱</span>
+    <span id="leadbanner-text"></span>
+  </div>
+
+  <main>
+    <div id="map"></div>
+
+    <aside id="sidebar">
+      <section class="card highstreets">
+        <h2>London high streets — today</h2>
+        <div id="hs-summary" class="muted small">loading live disruption impact…</div>
+        <ol id="hs-list" class="hs-list"></ol>
+        <div id="hs-extra"></div>
+      </section>
+
+      <section class="card exposure">
+        <h2>Your business — access health</h2>
+        <p class="muted small" id="exposure-hint">Click your business location on the map to see
+          what's affecting access to it right now — tube, buses, roadworks and weather.</p>
+        <div id="exposure"></div>
+      </section>
+
+      <section class="card briefing">
+        <h2>Operator briefing</h2>
+        <p id="briefing-text" class="briefing-text muted">Awaiting first scan…</p>
+        <span id="briefing-time" class="timestamp"></span>
+      </section>
+
+      <section class="card nvidia">
+        <h2>NVIDIA stack</h2>
+        <ul id="nvidia-stack" class="nv-list">
+          <li><span class="nv-role">Perception</span><span id="nv-detector" class="nv-val">…</span></li>
+          <li><span class="nv-role">Briefing</span><span id="nv-briefing" class="nv-val">…</span></li>
+          <li><span class="nv-role">Spatial join</span><span id="nv-spatial" class="nv-val">…</span></li>
+        </ul>
+      </section>
+
+      <section class="card legend">
+        <h2>Legend</h2>
+        <ul id="legend-list"></ul>
+      </section>
+
+      <section class="card incidents">
+        <div class="incidents-head">
+          <h2>Incident log</h2>
+          <span id="incident-count" class="badge">0</span>
+        </div>
+        <ul id="incident-list" class="incident-list">
+          <li class="muted empty">No incidents detected yet.</li>
+        </ul>
+      </section>
+
+      <section class="card responsible">
+        <h2>Responsible use</h2>
+        <p class="muted small">
+          Aegis classifies road and traffic conditions only. It performs
+          <strong>no facial recognition</strong>, <strong>no number-plate reading</strong>,
+          and <strong>no tracking</strong> of any individual or vehicle across frames.
+          Frames are classified in aggregate and not retained. On the DGX Spark this runs
+          fully on-premises — no images leave the building.
+        </p>
+      </section>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="demo-shim.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

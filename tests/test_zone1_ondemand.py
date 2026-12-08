@@ -1,0 +1,144 @@
+"""Zone 1 bbox filter and the on-demand sweep gate. No network."""
+import asyncio
+from unittest.mock import AsyncMock
+
+import httpx
+import pytest
+
+from backend import config, tfl, vl
+from backend.detector import Detector
+from backend.models import Camera
+from backend.store import IncidentStore
+
+Z1 = "51.488,-0.200,51.534,-0.068"
+
+
+def cam(i, lat=51.51, lon=-0.12):
+    return Camera(id=f"C{i}", name=f"cam{i}", lat=lat, lon=lon, view=None,
+                  available=True, image_url="http://x/img.jpg")
+
+
+def test_parse_bbox():
+    assert config.parse_bbox(None) is None
+    assert config.parse_bbox("") is None
+    assert config.parse_bbox(Z1) == (51.488, -0.200, 51.534, -0.068)
+    with pytest.raises(ValueError):
+        config.parse_bbox("52,0,51,1")
+
+
+def test_in_bbox(monkeypatch):
+    b = config.parse_bbox(Z1)
+    assert config.in_bbox(51.51, -0.12, b)
+    assert not config.in_bbox(51.60, -0.12, b)     # north of zone 1
+    assert not config.in_bbox(51.51, -0.30, b)     # west of zone 1
+    monkeypatch.setattr(config, "BBOX", None)
+    assert config.in_bbox(0, 0)                    # unset -> everything
+
+
+def _fetch(monkeypatch, bbox):
+    monkeypatch.setattr(config, "BBOX", config.parse_bbox(bbox))
+    data = [
+        {"id": "in", "commonName": "in", "lat": 51.51, "lon": -0.12,
+         "additionalProperties": [{"key": "imageUrl", "value": "http://x/a.jpg"}]},
+        {"id": "out", "commonName": "out", "lat": 51.70, "lon": -0.12,
+         "additionalProperties": [{"key": "imageUrl", "value": "http://x/b.jpg"}]},
+    ]
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=data)))
+    return asyncio.run(tfl.fetch_cameras(client))
+
+
+def test_fetch_cameras_filters_by_bbox(monkeypatch):
+    assert [c.id for c in _fetch(monkeypatch, Z1)] == ["in"]
+
+
+def test_fetch_cameras_unset_keeps_all(monkeypatch):
+    assert sorted(c.id for c in _fetch(monkeypatch, None)) == ["in", "out"]
+
+
+class FakeState:
+    def __init__(self, cams, active):
+        self.client = object()
+        self.available = cams
+        self.active = active
+
+    def is_active(self):
+        return self.active
+
+
+@pytest.fixture
+def rig(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "THUMB_DIR", tmp_path)
+    monkeypatch.setattr(config, "INCIDENTS_JSONL", tmp_path / "i.jsonl")
+    monkeypatch.setattr(config, "SWEEP_BATCH", 10)
+    monkeypatch.setattr(config, "CLASSIFY_TTL_SECONDS", 600)
+    nebius = AsyncMock(return_value={"category": "clear", "confidence": 0.9, "description": "ok"})
+    monkeypatch.setattr(vl, "classify_frame", nebius)          # mocked Nebius client
+    monkeypatch.setattr(tfl, "get_frame", AsyncMock(return_value=b"jpg"))
+
+    def make(active, n=3):
+        st = FakeState([cam(i) for i in range(n)], active)
+        return st, Detector(st, IncidentStore())
+
+    return make, nebius
+
+
+def test_idle_makes_no_calls(rig):
+    make, nebius = rig
+    _, det = make(active=False)
+    assert asyncio.run(det.tick()) == 0
+    nebius.assert_not_called()
+
+
+def test_active_classifies(rig):
+    make, nebius = rig
+    _, det = make(active=True)
+    assert asyncio.run(det.tick()) == 3
+    assert nebius.call_count == 3
+
+
+def test_ttl_respected(rig, monkeypatch):
+    make, nebius = rig
+    _, det = make(active=True)
+    asyncio.run(det.tick())
+    assert nebius.call_count == 3
+    asyncio.run(det.tick())                       # all fresh -> no new calls
+    assert nebius.call_count == 3
+    # age the results past the TTL -> re-classified
+    for k in det.store._classified_mono:
+        det.store._classified_mono[k] -= 601
+    asyncio.run(det.tick())
+    assert nebius.call_count == 6
+
+
+def test_window_goes_idle(rig):
+    make, nebius = rig
+    st, det = make(active=True)
+    asyncio.run(det.tick())
+    n = nebius.call_count
+    st.active = False                             # window expired
+    for k in det.store._classified_mono:
+        det.store._classified_mono[k] -= 601
+    assert asyncio.run(det.tick()) == 0
+    assert nebius.call_count == n
+
+
+def test_appstate_active_window(monkeypatch):
+    from backend.main import AppState
+    s = AppState()
+    assert not s.is_active()                      # never requested
+    s.touch()
+    assert s.is_active()
+    monkeypatch.setattr(config, "ACTIVE_WINDOW_SECONDS", -1)
+    assert not s.is_active()
+
+
+def test_api_get_marks_active_but_not_other_paths():
+    from fastapi.testclient import TestClient
+    from backend.main import app, state
+    state.last_api_request = None
+    # bare client (no lifespan) so no network/startup work runs
+    c = TestClient(app)
+    c.get("/not-api")
+    assert state.last_api_request is None
+    c.get("/api/states")
+    assert state.is_active()

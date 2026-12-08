@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Access Health — disruption early-warning for London businesses</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/style.css?v=scroll" />
 </head>
 <body>
   <header id="topbar">
@@ -29,10 +29,14 @@
     </div>
   </header>
   <script>
-    // Sibling app (Financial Health / STELLA) runs on :5000 on the same host —
-    // host-relative so it works over the SSH tunnel (localhost) and direct on hp-15.
-    document.getElementById("financialHealthLink").href =
-      location.protocol + "//" + location.hostname + ":5000/";
+    // STELLA (Financial Health) listens on :5000 next to uvicorn on the Spark.
+    // The cloud HUD is served on 80/443 and that sibling is not deployed there.
+    const financial = document.getElementById("financialHealthLink");
+    if (location.port === "" || location.port === "80" || location.port === "443") {
+      financial.hidden = true;
+    } else {
+      financial.href = location.protocol + "//" + location.hostname + ":5000/";
+    }
   </script>
 
   <div id="leadbanner" class="leadbanner hidden">
@@ -84,7 +88,7 @@
           <span id="incident-count" class="badge">0</span>
         </div>
         <ul id="incident-list" class="incident-list">
-          <li class="muted empty">No incidents detected yet.</li>
+          <li class="muted empty">No incidents detected yet. Click a dot on the map to open that camera’s live frame.</li>
         </ul>
       </section>
 
@@ -102,6 +106,15 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="/app.js"></script>
+  <script src="/app.js?v=osm"></script>
+  <script>
+    // Cached app.js still requests CARTO. Drop every tile layer and use OSM.
+    map.eachLayer(function (layer) {
+      if (layer instanceof L.TileLayer) map.removeLayer(layer);
+    });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: "© OpenStreetMap",
+    }).addTo(map);
+  </script>
 </body>
 </html>

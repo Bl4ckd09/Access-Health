@@ -48,6 +48,9 @@ class BriefingGenerator:
     async def run(self) -> None:
         print("[briefing] generator start")
         while not self._stop:
+            if not self.state.is_active():      # idle: no Nebius calls
+                await asyncio.sleep(5)
+                continue
             try:
                 summary = self._summary_text()
                 text = await vl.generate_briefing(self.state.client, summary)

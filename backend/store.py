@@ -7,6 +7,7 @@ to data/incidents.jsonl so nothing is lost on restart and we have a record to sh
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -24,6 +25,7 @@ class IncidentStore:
         self.states: dict[str, dict] = {}
         self.classifications = 0          # total VL calls that returned a result
         self.sweeps = 0
+        self._classified_mono: dict[str, float] = {}   # camera_id -> time.monotonic() of last result
         self.last_scan_at: Optional[str] = None
 
     def seed(self, states: list[dict]) -> None:
@@ -62,6 +64,7 @@ class IncidentStore:
             state["lead_time_seconds"] = None
         self.states[cam.id] = state
         self.classifications += 1
+        self._classified_mono[cam.id] = time.monotonic()
         self.last_scan_at = now
 
         if category in config.INCIDENT_CATEGORIES:
@@ -74,6 +77,11 @@ class IncidentStore:
                 f.write(json.dumps(state) + "\n")
         except Exception as e:
             print(f"[store] jsonl append failed: {e}")
+
+    def is_fresh(self, camera_id: str, ttl: float) -> bool:
+        """True if this camera was classified less than ttl seconds ago."""
+        t = self._classified_mono.get(camera_id)
+        return t is not None and (time.monotonic() - t) < ttl
 
     def mark_sweep(self) -> None:
         self.sweeps += 1

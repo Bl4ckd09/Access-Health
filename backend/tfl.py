@@ -32,6 +32,11 @@ def _props(cam: dict) -> dict:
 
 async def fetch_cameras(client: httpx.AsyncClient) -> list[Camera]:
     """Monitored cameras — from the saved snapshot in replay mode, else live TfL."""
+    cams = await _fetch_all(client)
+    return [c for c in cams if config.in_bbox(c.lat, c.lon)]
+
+
+async def _fetch_all(client: httpx.AsyncClient) -> list[Camera]:
     if config.REPLAY_MODE:
         data = json.loads((config.SNAPSHOT_DIR / "cameras.json").read_text())
         return [

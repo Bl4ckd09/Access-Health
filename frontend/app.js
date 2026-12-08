@@ -18,8 +18,10 @@ const state = { markers: new Map(), category: new Map(), seenIncidents: new Set(
 
 // --- map ---------------------------------------------------------------
 const map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([51.509, -0.118], 11);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-  attribution: "© OpenStreetMap, © CARTO", maxZoom: 19, subdomains: "abcd",
+// CARTO's public dark tiles now print "API key required" in every square.
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: "© OpenStreetMap",
 }).addTo(map);
 
 function markerStyle(category) {

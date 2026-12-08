@@ -12,13 +12,19 @@ never people, never number plates, never re-identify a vehicle.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
+import time
 from typing import Optional
 
 import httpx
 
 from . import config
+
+# Shared across the sweep so a 429 pauses every in-flight call, not just the one
+# that tripped the limit. Nebius scales the cap up only if traffic stays under it.
+_not_before = 0.0
 
 # --- Anonymized, conservative classification prompt ---------------------------
 CLASSIFY_PROMPT = """You are a cautious traffic-camera incident classifier for a road control room. \
@@ -95,6 +101,56 @@ def _normalize(result: dict) -> Optional[dict]:
     }
 
 
+def _auth_headers() -> dict:
+    if not config.LLM_API_KEY:
+        return {}
+    return {"Authorization": f"Bearer {config.LLM_API_KEY}"}
+
+
+def _honor_429(response: httpx.Response) -> None:
+    """Push the shared cooldown out to Retry-After (clamped to 1–60s)."""
+    global _not_before
+    try:
+        wait = float(response.headers.get("Retry-After", "12"))
+    except (TypeError, ValueError):
+        wait = 12.0
+    wait = min(max(wait, 1.0), 60.0)
+    _not_before = max(_not_before, time.monotonic() + wait)
+
+
+async def _wait_out_rate_limit() -> None:
+    delay = _not_before - time.monotonic()
+    if delay > 0:
+        print(f"[vl] rate limited, waiting {delay:.0f}s")
+        await asyncio.sleep(delay)
+
+
+async def _post_chat(client: httpx.AsyncClient, url: str, payload: dict) -> httpx.Response:
+    """POST /chat/completions. One retry after Retry-After on HTTP 429."""
+    await _wait_out_rate_limit()
+    headers = _auth_headers()
+    r = await client.post(url, json=payload, headers=headers, timeout=config.VL_TIMEOUT_SECONDS)
+    if r.status_code == 429:
+        _honor_429(r)
+        await _wait_out_rate_limit()
+        r = await client.post(url, json=payload, headers=headers, timeout=config.VL_TIMEOUT_SECONDS)
+    return r
+
+
+def _message_text(message: dict) -> str:
+    content = message.get("content") or ""
+    if isinstance(content, list):
+        content = "".join(
+            part.get("text", "") if isinstance(part, dict) else str(part) for part in content
+        )
+    text = str(content).strip()
+    if not text:
+        text = str(message.get("reasoning_content") or "").strip()
+    if "</think>" in text:
+        text = text.split("</think>", 1)[1].strip()
+    return text
+
+
 # --- detector: classify one frame --------------------------------------------
 async def _classify_openai(client: httpx.AsyncClient, b64: str) -> Optional[dict]:
     payload = {
@@ -106,10 +162,15 @@ async def _classify_openai(client: httpx.AsyncClient, b64: str) -> Optional[dict
             {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
         ]}],
     }
-    r = await client.post(f"{config.VL_OPENAI_URL}/chat/completions", json=payload,
-                          timeout=config.VL_TIMEOUT_SECONDS)
+    url = f"{config.VL_OPENAI_URL}/chat/completions"
+    r = await _post_chat(client, url, payload)
+    # Some hosted models accept JSON mode but reject json_schema. The prompt
+    # already demands the same object, and _extract_json tolerates prose.
+    if r.status_code in (400, 422):
+        payload = {**payload, "response_format": {"type": "json_object"}}
+        r = await _post_chat(client, url, payload)
     r.raise_for_status()
-    return _extract_json(r.json()["choices"][0]["message"]["content"])
+    return _extract_json(_message_text(r.json()["choices"][0]["message"]))
 
 
 async def classify_frame(client: httpx.AsyncClient, image_bytes: bytes) -> Optional[dict]:
@@ -140,10 +201,10 @@ async def _briefing_openai(client: httpx.AsyncClient, prompt: str) -> Optional[s
         "max_tokens": config.BRIEFING_MAX_TOKENS, "stream": False,
         "messages": [{"role": "user", "content": prompt}],
     }
-    r = await client.post(f"{config.BRIEFING_URL}/chat/completions", json=payload,
-                          timeout=config.VL_TIMEOUT_SECONDS)
+    r = await _post_chat(client, f"{config.BRIEFING_URL}/chat/completions", payload)
     r.raise_for_status()
-    return r.json()["choices"][0]["message"]["content"].strip()
+    text = _message_text(r.json()["choices"][0]["message"])
+    return text or None
 
 
 async def generate_briefing(client: httpx.AsyncClient, summary_text: str) -> Optional[str]:

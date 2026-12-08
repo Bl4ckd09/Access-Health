@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://<WORKSPACE>--aegis-api.modal.run/api/:path*"
+    },
+    {
+      "source": "/thumbs/:path*",
+      "destination": "https://<WORKSPACE>--aegis-api.modal.run/thumbs/:path*"
+    }
+  ]
+}

@@ -9,6 +9,9 @@ from pathlib import Path
 # served by vLLM at :8090 as "nemotron-nano-vl".
 VL_MODEL = os.environ.get("AEGIS_VL_MODEL", "nemotron-nano-vl")    # served model name
 VL_OPENAI_URL = os.environ.get("AEGIS_VL_OPENAI_URL", "http://localhost:8090/v1")
+# Bearer token for a hosted OpenAI-compatible API (Nebius Token Factory).
+# Unset on the Spark, where vLLM listens with no auth.
+LLM_API_KEY = os.environ.get("NEBIUS_API_KEY") or os.environ.get("AEGIS_LLM_API_KEY", "")
 
 # --- Operator-briefing text model (NVIDIA Nemotron on llama.cpp) ---
 # Nemotron-3-Nano-30B is served by llama.cpp at :30000 (OpenAI-compatible). It is a reasoning
@@ -47,6 +50,31 @@ SWEEP_BATCH = int(os.environ.get("AEGIS_SWEEP_BATCH", "40"))         # cameras c
 BATCH_INTERVAL_SECONDS = float(os.environ.get("AEGIS_BATCH_INTERVAL", "12"))  # gap between batches
 POLL_INTERVAL_SECONDS = int(os.environ.get("AEGIS_POLL_INTERVAL", "180"))  # disruptions feed refresh
 VL_TIMEOUT_SECONDS = float(os.environ.get("AEGIS_VL_TIMEOUT", "120"))
+
+# --- Zone 1 filter + on-demand sweep (cost control) ---
+def parse_bbox(raw: str | None) -> tuple[float, float, float, float] | None:
+    """\"lat_min,lon_min,lat_max,lon_max\" -> tuple, or None when unset/blank."""
+    if not raw or not raw.strip():
+        return None
+    lat_min, lon_min, lat_max, lon_max = (float(x) for x in raw.split(","))
+    if lat_min > lat_max or lon_min > lon_max:
+        raise ValueError(f"AEGIS_BBOX min exceeds max: {raw!r}")
+    return lat_min, lon_min, lat_max, lon_max
+
+
+def in_bbox(lat: float, lon: float, bbox: tuple[float, float, float, float] | None = None) -> bool:
+    """True if inside bbox (defaults to config.BBOX); always True when no bbox is set."""
+    bbox = BBOX if bbox is None else bbox
+    if bbox is None:
+        return True
+    return bbox[0] <= lat <= bbox[2] and bbox[1] <= lon <= bbox[3]
+
+
+BBOX = parse_bbox(os.environ.get("AEGIS_BBOX"))
+# The sweep only runs while an /api/* GET arrived within this many seconds.
+ACTIVE_WINDOW_SECONDS = float(os.environ.get("AEGIS_ACTIVE_WINDOW_S", "600"))
+# A camera whose last result is younger than this is never re-classified.
+CLASSIFY_TTL_SECONDS = float(os.environ.get("AEGIS_CLASSIFY_TTL_S", "600"))
 
 # --- Disruption cross-reference (lead-time insight) ---
 MATCH_RADIUS_M = float(os.environ.get("AEGIS_MATCH_RADIUS_M", "300"))
