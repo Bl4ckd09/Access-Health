@@ -265,7 +265,7 @@ DEMO.md · MIGRATION.md · HANDOFF.md               demo script · Spark migrati
 
 ### C — Live, Zone 1 only (Modal CPU + Nebius + Vercel)
 ```bash
-modal secret create aegis-cloud-z1 NEBIUS_API_KEY=... TFL_APP_KEY=...
+modal secret create aegis-cloud NEBIUS_API_KEY=... TFL_APP_KEY=...
 modal deploy modal_api.py        # -> https://<WORKSPACE>--aegis-api.modal.run
 ```
 **Before deploying the frontend:** `frontend/vercel.json` contains the literal placeholder `<WORKSPACE>`.

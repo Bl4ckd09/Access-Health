@@ -8,7 +8,7 @@ Zone 1 only, scale to zero. The camera sweep runs only while the HUD is polling
 (AEGIS_ACTIVE_WINDOW_S) and never re-classifies a camera inside AEGIS_CLASSIFY_TTL_S,
 so an idle deployment makes no Nebius calls.
 
-    modal secret create aegis-cloud-z1 NEBIUS_API_KEY=... TFL_APP_KEY=...
+    modal secret create aegis-cloud NEBIUS_API_KEY=... TFL_APP_KEY=...
     modal deploy modal_api.py        # -> https://<WORKSPACE>--aegis-api.modal.run
     # First request after deploy builds the road graph + POIs (slow, needs TFL_APP_KEY
     # for stops) and commits them to Volume aegis-api-data; later cold starts reuse them.
@@ -63,7 +63,7 @@ vol = modal.Volume.from_name("aegis-api-data", create_if_missing=True)
     memory=2048,
     timeout=900,
     volumes={"/data": vol},
-    secrets=[modal.Secret.from_name("aegis-cloud-z1")],
+    secrets=[modal.Secret.from_name("aegis-cloud")],
     min_containers=0,
     max_containers=1,
     scaledown_window=900,
