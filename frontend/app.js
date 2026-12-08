@@ -9,7 +9,9 @@ const LABELS = {
 
 const css = (n) => getComputedStyle(document.body).getPropertyValue(`--${n}`).trim();
 const small = matchMedia("(max-width: 760px)").matches;
-const map = L.map("map", { zoomSnap: 0.25 }).fitBounds(AREA, { padding: small ? [0, 0] : [12, 12] });
+// On narrow screens the map sits above the list: let wheel and one-finger swipes scroll the page.
+// Zoom there with the +/- buttons or a pinch.
+const map = L.map("map", { zoomSnap: 0.25, scrollWheelZoom: !small, dragging: !small }).fitBounds(AREA, { padding: small ? [0, 0] : [12, 12] });
 // Basemap: OpenStreetMap by default (light-use tile policy suits a portfolio demo); ?tiles=street for Esri.
 const TILES = {
   street: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
