@@ -12,6 +12,7 @@ from pathlib import Path
 import modal
 
 NEBIUS = "https://api.tokenfactory.nebius.com/v1"
+SELF_HOSTED_URL = "https://cursorhackathon--aegis-vllm-serve.modal.run/v1"
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install_from_requirements("requirements.txt")
@@ -32,7 +33,7 @@ REVISED_RULES = {
 
 
 @app.function(secrets=[modal.Secret.from_name("aegis-cloud")], timeout=1200, max_containers=1)
-def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale: int = 1) -> list[dict]:
+def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale: int = 1, url: str = "") -> list[dict]:
     import asyncio
     import time
 
@@ -41,6 +42,9 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale:
     from backend import config, vl
 
     config.VL_MODEL = model
+    if url:   # self-hosted vLLM on Modal: don't send the Nebius key there
+        config.VL_OPENAI_URL = url
+        config.LLM_API_KEY = ""
     if not hasattr(vl, "_ORIGINAL_PROMPT"):      # containers are reused between arms
         vl._ORIGINAL_PROMPT = vl.CLASSIFY_PROMPT
     vl.CLASSIFY_PROMPT = vl._ORIGINAL_PROMPT
@@ -108,8 +112,9 @@ def main(manifest: str = "eval/frames/manifest.json", arms_only: str = ""):
             ("Nemotron-3.5-Super-VL, revised prompt", "nvidia/Nemotron-3.5-Super-VL", True),
             ("GLM-5.3-Flash, current prompt, 2x image", "zai-org/GLM-5.3-Flash", False, 2),
             ("Qwen3.8-27B, current prompt", "Qwen/Qwen3.8-27B", False),
-            ("DeepSeek-V4.1-Flash, current prompt", "deepseek-ai/DeepSeek-V4.1-Flash-1017", False)]
-    PRICE = {"zai-org/GLM-5.3-Flash": (0.15, 0.50), "nvidia/Nemotron-3.5-Super-VL": (0.30, 0.90),
+            ("DeepSeek-V4.1-Flash, current prompt", "deepseek-ai/DeepSeek-V4.1-Flash-1017", False),
+            ("Nemotron-Nano-VL on Modal L4, revised prompt", "nemotron-nano-vl", True, 1, SELF_HOSTED_URL)]
+    PRICE = {"nemotron-nano-vl": (0.0, 0.0),"zai-org/GLM-5.3-Flash": (0.15, 0.50), "nvidia/Nemotron-3.5-Super-VL": (0.30, 0.90),
              "Qwen/Qwen3.8-27B": (0.45, 3.00), "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20)}
     if arms_only:
         arms = [a for a in arms if arms_only in a[0]]

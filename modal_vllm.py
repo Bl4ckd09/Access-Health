@@ -17,6 +17,7 @@ Point Aegis at it (backend runs anywhere — Mac/cloud):
 Migrate back to the Spark = point AEGIS_VL_OPENAI_URL at http://localhost:8090/v1 and run
 bash vllm_serve.sh there (already installed + CUDA-fixed). Same model, same flags, same outputs.
 """
+import os
 import subprocess
 
 import modal
@@ -26,13 +27,22 @@ SERVED_NAME = "nemotron-nano-vl"   # identical to hp-15's --served-model-name
 PORT = 8000
 
 # Mirror the hp-15 install: CUDA 13 / Ubuntu 24.04 / py3.12, torch cu130, then vLLM nightly cu130.
-image = (
-    modal.Image.from_registry("nvidia/cuda:13.0.0-devel-ubuntu24.04", add_python="3.12")
-    .pip_install("torch", extra_index_url="https://download.pytorch.org/whl/cu130")
-    .pip_install("vllm==0.22.1", extra_index_url="https://wheels.vllm.ai/nightly/cu130")
-    .pip_install("huggingface_hub[hf_transfer]")
-    .env({"HF_HUB_ENABLE_HF_TRANSFER": "1"})
-)
+if os.environ.get("AEGIS_VLLM_IMAGE") == "pypi":
+    # Docker-Hub-free build (Modal's own base + PyPI vLLM, CUDA bundled in the wheels).
+    # Used when Docker Hub rate-limits the nvidia/cuda pull. Not the Spark-parity stack.
+    image = (
+        modal.Image.debian_slim(python_version="3.12")
+        .pip_install("vllm", "huggingface_hub[hf_transfer]")
+        .env({"HF_HUB_ENABLE_HF_TRANSFER": "1"})
+    )
+else:
+    image = (
+        modal.Image.from_registry("nvidia/cuda:13.0.0-devel-ubuntu24.04", add_python="3.12")
+        .pip_install("torch", extra_index_url="https://download.pytorch.org/whl/cu130")
+        .pip_install("vllm==0.22.1", extra_index_url="https://wheels.vllm.ai/nightly/cu130")
+        .pip_install("huggingface_hub[hf_transfer]")
+        .env({"HF_HUB_ENABLE_HF_TRANSFER": "1"})
+    )
 
 app = modal.App("aegis-vllm")
 # Persist the ~12GB FP8 weights across cold starts so only the first run downloads them.
@@ -41,7 +51,7 @@ hf_cache = modal.Volume.from_name("aegis-hf-cache", create_if_missing=True)
 
 @app.function(
     image=image,
-    gpu="H100",                      # Hopper: native FP8 (same as the Spark's Blackwell)
+    gpu=os.environ.get("AEGIS_VLLM_GPU", "H100"),   # H100 = native FP8 like the Spark; L4 (Ada) also runs FP8 and is ~6x cheaper
     volumes={"/root/.cache/huggingface": hf_cache},
     timeout=60 * 60,
     scaledown_window=300,            # stay warm 5 min after last request (avoids re-cold-start)
