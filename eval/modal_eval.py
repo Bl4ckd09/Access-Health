@@ -12,7 +12,7 @@ from pathlib import Path
 import modal
 
 NEBIUS = "https://api.tokenfactory.nebius.com/v1"
-SELF_HOSTED_URL = "https://cursorhackathon--aegis-vllm-serve.modal.run/v1"
+SELF_HOSTED_URL = "https://cursorhackathon--aegis-vllm-serve.us-east.modal.run/v1"
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install_from_requirements("requirements.txt")

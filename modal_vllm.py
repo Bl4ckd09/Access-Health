@@ -64,6 +64,6 @@ def serve():
         f"vllm serve {MODEL} --host 0.0.0.0 --port {PORT} "
         f"--served-model-name {SERVED_NAME} --trust-remote-code "
         f"--max-model-len 8192 --limit-mm-per-prompt '{{\"image\":1}}' "
-        f"--gpu-memory-utilization 0.90"
+        f"--gpu-memory-utilization 0.90 --max-num-seqs 64"   # L4: Mamba cache fits ~130 seqs; we send <=24
     )
     subprocess.Popen(cmd, shell=True)
