@@ -29,7 +29,13 @@ PORT = 8000
 # Mirror the hp-15 install: CUDA 13 / Ubuntu 24.04 / py3.12, torch cu130, then vLLM nightly cu130.
 if os.environ.get("AEGIS_VLLM_IMAGE") == "qwen4":
     # Official vLLM image for Qwen4 (needs vLLM >= 0.36, unreleased as of 2026-12-10).
-    image = modal.Image.from_registry("vllm/vllm-openai:qwen4").entrypoint([]).env({"HF_HUB_ENABLE_HF_TRANSFER": "0"})
+    # Modal looks for `python` on PATH; the vLLM image only ships python3.
+    image = (
+        modal.Image.from_registry("vllm/vllm-openai:qwen4")
+        .dockerfile_commands(["RUN ln -sf $(command -v python3) /usr/local/bin/python"])
+        .entrypoint([])
+        .env({"HF_HUB_ENABLE_HF_TRANSFER": "0"})
+    )
 elif os.environ.get("AEGIS_VLLM_IMAGE") == "nightly":
     # For checkpoints newer than the latest vLLM/Transformers releases (e.g. qwen4_moe, Dec 2026).
     image = (
