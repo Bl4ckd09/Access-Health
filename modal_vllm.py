@@ -27,7 +27,16 @@ SERVED_NAME = os.environ.get("AEGIS_VLLM_SERVED", "nemotron-nano-vl")   # defaul
 PORT = 8000
 
 # Mirror the hp-15 install: CUDA 13 / Ubuntu 24.04 / py3.12, torch cu130, then vLLM nightly cu130.
-if os.environ.get("AEGIS_VLLM_IMAGE") == "pypi":
+if os.environ.get("AEGIS_VLLM_IMAGE") == "nightly":
+    # For checkpoints newer than the latest vLLM/Transformers releases (e.g. qwen4_moe, Dec 2026).
+    image = (
+        modal.Image.debian_slim(python_version="3.12")
+        .apt_install("git")
+        .pip_install("vllm", pre=True, extra_index_url="https://wheels.vllm.ai/nightly")
+        .pip_install("git+https://github.com/huggingface/transformers.git", "huggingface_hub[hf_transfer]")
+        .env({"HF_HUB_ENABLE_HF_TRANSFER": "1"})
+    )
+elif os.environ.get("AEGIS_VLLM_IMAGE") == "pypi":
     # Docker-Hub-free build (Modal's own base + PyPI vLLM, CUDA bundled in the wheels).
     # Used when Docker Hub rate-limits the nvidia/cuda pull. Not the Spark-parity stack.
     image = (
