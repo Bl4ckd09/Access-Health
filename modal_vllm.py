@@ -27,7 +27,10 @@ SERVED_NAME = os.environ.get("AEGIS_VLLM_SERVED", "nemotron-nano-vl")   # defaul
 PORT = 8000
 
 # Mirror the hp-15 install: CUDA 13 / Ubuntu 24.04 / py3.12, torch cu130, then vLLM nightly cu130.
-if os.environ.get("AEGIS_VLLM_IMAGE") == "nightly":
+if os.environ.get("AEGIS_VLLM_IMAGE") == "qwen4":
+    # Official vLLM image for Qwen4 (needs vLLM >= 0.36, unreleased as of 2026-12-10).
+    image = modal.Image.from_registry("vllm/vllm-openai:qwen4").entrypoint([]).env({"HF_HUB_ENABLE_HF_TRANSFER": "0"})
+elif os.environ.get("AEGIS_VLLM_IMAGE") == "nightly":
     # For checkpoints newer than the latest vLLM/Transformers releases (e.g. qwen4_moe, Dec 2026).
     image = (
         modal.Image.debian_slim(python_version="3.12")
@@ -55,7 +58,8 @@ else:
 
 # The container re-imports this file without the deploy shell's env vars, so bake the choice into the
 # image; otherwise the server silently falls back to the default model.
-image = image.env({"AEGIS_VLLM_MODEL": MODEL, "AEGIS_VLLM_SERVED": SERVED_NAME})
+EXTRA_FLAGS = os.environ.get("AEGIS_VLLM_EXTRA", "")   # e.g. "--reasoning-parser qwen4"
+image = image.env({"AEGIS_VLLM_MODEL": MODEL, "AEGIS_VLLM_SERVED": SERVED_NAME, "AEGIS_VLLM_EXTRA": EXTRA_FLAGS})
 app = modal.App("aegis-vllm")
 # Persist the ~12GB FP8 weights across cold starts so only the first run downloads them.
 hf_cache = modal.Volume.from_name("aegis-hf-cache", create_if_missing=True)
@@ -65,6 +69,7 @@ hf_cache = modal.Volume.from_name("aegis-hf-cache", create_if_missing=True)
     image=image,
     gpu=os.environ.get("AEGIS_VLLM_GPU", "H100"),   # H100 = native FP8 like the Spark; L4 (Ada) also runs FP8 and is ~6x cheaper
     volumes={"/root/.cache/huggingface": hf_cache},
+    memory=int(os.environ.get("AEGIS_VLLM_MEMORY", "16384")),   # Qwen4 keeps a ~20 GB N-gram table in host RAM
     timeout=60 * 60,
     scaledown_window=300,            # stay warm 5 min after last request (avoids re-cold-start)
     # min_containers=1,              # uncomment for an always-on endpoint during the live demo
@@ -76,6 +81,6 @@ def serve():
         f"vllm serve {MODEL} --host 0.0.0.0 --port {PORT} "
         f"--served-model-name {SERVED_NAME} --trust-remote-code "
         f"--max-model-len 8192 --limit-mm-per-prompt '{{\"image\":1}}' "
-        f"--gpu-memory-utilization 0.90 --max-num-seqs 64"   # L4: Mamba cache fits ~130 seqs; we send <=24
+        f"--gpu-memory-utilization 0.90 --max-num-seqs 64 {EXTRA_FLAGS}"   # L4: Mamba cache fits ~130 seqs; we send <=24
     )
     subprocess.Popen(cmd, shell=True)

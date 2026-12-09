@@ -58,6 +58,8 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale:
     real_post = vl._post_chat
 
     async def counting_post(client, url, payload):
+        if model == "qwen4-a3b":   # Qwen4 thinks hard by default; one label needs little reasoning
+            payload = {**payload, "reasoning_effort": "low"}
         r = await real_post(client, url, payload)
         try:
             usage.append(r.json().get("usage") or {})
