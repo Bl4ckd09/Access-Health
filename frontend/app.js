@@ -42,6 +42,14 @@ function lead(x) {
   if (x.lead_time_seconds > 60) return `Seen ${Math.round(x.lead_time_seconds / 60)} min before TfL`;
   return "";
 }
+// "ongoing 3 h" from first_seen; omitted when the incident is new (under 15 min).
+function ongoing(x) {
+  if (!x.first_seen) return "";
+  const m = Math.round((Date.now() - new Date(x.first_seen)) / 60000);
+  if (m < 15) return "";
+  return m < 120 ? `ongoing ${m} min` : `ongoing ${Math.round(m / 60)} h`;
+}
+const checked = (x) => (x.rechecking ? "re-checking…" : `checked ${ago(x.last_checked || x.detected_at)}`);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function styleFor(cat) {
@@ -68,7 +76,7 @@ async function showDetail(id) {
     <button class="close" aria-label="Close camera details">×</button>
     <h2>${esc(cam.name)}</h2>
     <p class="label" style="--c:var(--${cat})">${LABELS[cat] || cat}</p>
-    <p class="meta">${inc ? `Confidence ${Math.round(inc.confidence * 100)}%, ${ago(inc.detected_at)}` : states[id] ? "No incident in the latest check" : "Not checked yet"}</p>
+    <p class="meta">${inc ? [`Confidence ${Math.round(inc.confidence * 100)}%`, ongoing(inc), checked(inc)].filter(Boolean).join(" · ") : states[id] ? "No incident in the latest check" : "Not checked yet"}</p>
     <figure class="frame"><span class="wait">Fetching and blurring the live frame…</span>
       <figcaption>Live frame, blurred. Not stored.</figcaption></figure>
     ${inc && lead(inc) ? `<p class="lead">${lead(inc)}</p>` : ""}
@@ -111,9 +119,9 @@ function renderList() {
     <li><details data-cat="${cat}" ${openGroups.has(cat) ? "open" : ""} style="--c:var(--${cat})">
       <summary><span class="bar"></span><strong>${LABELS[cat]}</strong><span class="count">${xs.length}</span></summary>
       <ul class="group">${xs.map((x) => `
-        <li><button data-id="${esc(x.camera_id)}">
-          <span>${esc(x.common_name)}${lead(x) ? `<br><em class="lead">${lead(x)}</em>` : ""}</span>
-          <span class="ago">${ago(x.detected_at)}</span>
+        <li><button data-id="${esc(x.camera_id)}" class="${x.rechecking ? "stale" : ""}">
+          <span>${esc(x.common_name)}${lead(x) && !x.rechecking ? `<br><em class="lead">${lead(x)}</em>` : ""}</span>
+          <span class="ago">${[ongoing(x), checked(x)].filter(Boolean).join("<br>")}</span>
         </button></li>`).join("")}
       </ul>
     </details></li>`).join("");

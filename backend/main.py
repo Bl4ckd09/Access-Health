@@ -184,6 +184,8 @@ async def health():
         "scanned": state.store.scanned_count(),
         "fresh": state.store.fresh_count(config.CLASSIFY_TTL_SECONDS),
         "fresh_window_s": config.CLASSIFY_TTL_SECONDS,
+        "stale_hidden": state.store.stale_hidden_count(),
+        "failing_cameras": state.store.failing_cameras(),
         "sweeps": state.store.sweeps,
         "incidents": len(state.store.incidents()),
         "last_scan_at": state.store.last_scan_at,

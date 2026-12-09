@@ -28,6 +28,8 @@ class IncidentStore:
         self._classified_mono: dict[str, float] = {}   # camera_id -> time.monotonic() of last result
         self.last_scan_at: Optional[str] = None
         self.dirty = False                 # states changed since the last save to disk
+        self._attempt_mono: dict[str, float] = {}      # camera_id -> last check attempt (this process)
+        self.failures: dict[str, dict] = {}            # camera_id -> {"streak", "last_reason"}
 
     def seed(self, states: list[dict]) -> None:
         """Pre-populate from a saved snapshot (replay mode) so the HUD is
@@ -43,6 +45,10 @@ class IncidentStore:
         now = _now_iso()
         category = result["category"]
         st = self.states.get(cam.id, {})
+        prev_cat = st.get("category")
+        # first_seen: start of the current run of this category on this camera, kept across re-checks
+        # so an ongoing incident shows how long it has lasted.
+        first_seen = st.get("first_seen") or st.get("detected_at") if prev_cat == result["category"] else now
         state = {
             "camera_id": cam.id,
             "common_name": cam.name,
@@ -52,7 +58,9 @@ class IncidentStore:
             "confidence": result["confidence"],
             "description": result["description"],
             "image_thumb_url": f"/api/frame/{cam.id}",  # live, blurred, never stored
-            "detected_at": now,
+            "detected_at": now,          # kept for compatibility: same as last_checked
+            "first_seen": first_seen or now,
+            "last_checked": now,
             # preserve any cross-reference annotations the matcher added
             "matched_disruption_id": st.get("matched_disruption_id"),
             "official_logged_at": st.get("official_logged_at"),
@@ -64,6 +72,7 @@ class IncidentStore:
             state["official_logged_at"] = None
             state["lead_time_seconds"] = None
         self.states[cam.id] = state
+        self.failures.pop(cam.id, None)
         self.dirty = True
         self.classifications += 1
         self._classified_mono[cam.id] = time.monotonic()
@@ -89,10 +98,43 @@ class IncidentStore:
         self.sweeps += 1
 
     # --- reads ---------------------------------------------------------------
+    def mark_attempt(self, camera_id: str) -> None:
+        self._attempt_mono[camera_id] = time.monotonic()
+
+    def record_failure(self, camera_id: str, reason: str) -> None:
+        f = self.failures.setdefault(camera_id, {"streak": 0, "last_reason": None})
+        f["streak"] += 1
+        f["last_reason"] = reason
+
+    def _age_s(self, st: dict) -> float:
+        try:
+            t = datetime.fromisoformat(st.get("last_checked") or st["detected_at"])
+            return (datetime.now(timezone.utc) - t).total_seconds()
+        except (KeyError, ValueError):
+            return float("inf")
+
     def incidents(self) -> list[dict]:
-        """Current non-clear detections, most-recent first."""
-        items = [s for s in self.states.values() if s["category"] in config.INCIDENT_CATEGORIES]
-        return sorted(items, key=lambda s: s["detected_at"], reverse=True)
+        """Current incidents, most recently checked first.
+        - checked within STALE_AFTER_SECONDS: shown normally
+        - older, and not yet re-tried since this process started: shown with rechecking=True
+        - older, and a re-try already failed: hidden, because its status is unknown"""
+        out = []
+        for s in self.states.values():
+            if s["category"] not in config.INCIDENT_CATEGORIES:
+                continue
+            if self._age_s(s) <= config.STALE_AFTER_SECONDS:
+                out.append({**s, "rechecking": False})
+            elif s["camera_id"] not in self._attempt_mono:
+                out.append({**s, "rechecking": True})
+        return sorted(out, key=lambda s: s.get("last_checked") or s["detected_at"], reverse=True)
+
+    def stale_hidden_count(self) -> int:
+        return sum(1 for s in self.states.values()
+                   if s["category"] in config.INCIDENT_CATEGORIES
+                   and self._age_s(s) > config.STALE_AFTER_SECONDS and s["camera_id"] in self._attempt_mono)
+
+    def failing_cameras(self, min_streak: int = 3) -> int:
+        return sum(1 for f in self.failures.values() if f["streak"] >= min_streak)
 
     def category_map(self) -> dict[str, str]:
         """camera_id -> current category, for map recolouring."""

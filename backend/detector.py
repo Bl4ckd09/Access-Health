@@ -33,15 +33,19 @@ class Detector:
                 return
             if self.store.is_fresh(cam.id, config.CLASSIFY_TTL_SECONDS):
                 return
+            self.store.mark_attempt(cam.id)
             img = await tfl.get_frame(self.state.client, cam)
             if not img:
+                self.store.record_failure(cam.id, "frame")
                 return
             # Privacy: the vision model only ever sees the blurred frame, and no frame is written to disk.
             red = await asyncio.to_thread(privacy.redact, img)
             if red is None:
+                self.store.record_failure(cam.id, "blur")
                 return  # fail closed: drop the frame
             result = await vl.classify_frame(self.state.client, red[0])
             if not result:
+                self.store.record_failure(cam.id, "model")
                 return
             self.store.record(cam, result)
 

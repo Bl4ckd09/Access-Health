@@ -74,6 +74,8 @@ BBOX = parse_bbox(os.environ.get("AEGIS_BBOX"))
 # The sweep only runs while an /api/* GET arrived within this many seconds.
 ACTIVE_WINDOW_SECONDS = float(os.environ.get("AEGIS_ACTIVE_WINDOW_S", "600"))
 # A camera whose last result is younger than this is never re-classified.
+# An incident whose last successful check is older than this is treated as unknown (see store.incidents).
+STALE_AFTER_SECONDS = float(os.environ.get("AEGIS_STALE_AFTER_S", "1800"))
 CLASSIFY_TTL_SECONDS = float(os.environ.get("AEGIS_CLASSIFY_TTL_S", "600"))
 
 # --- Disruption cross-reference (lead-time insight) ---

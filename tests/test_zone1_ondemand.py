@@ -180,3 +180,43 @@ def test_labels_survive_restart(tmp_path, monkeypatch):
     s2.restore(saved + [{"camera_id": "bad", "category": "not-a-category"}])
     assert [x["camera_id"] for x in s2.incidents()] == ["c1"]
     assert s2.fresh_count(600) == 0  # restored labels are not fresh: they get re-checked
+
+
+def _cam(i="c1"):
+    from backend.models import Camera
+    return Camera(id=i, name="Bank", lat=51.51, lon=-0.09, image_url="x", available=True)
+
+
+def _aged(state, minutes):
+    from datetime import datetime, timedelta, timezone
+    t = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+    return {**state, "last_checked": t, "detected_at": t, "first_seen": state.get("first_seen", t)}
+
+
+def test_ongoing_incident_keeps_first_seen():
+    from backend.store import IncidentStore
+    s = IncidentStore()
+    a = s.record(_cam(), {"category": "roadworks", "confidence": 0.8, "description": "cones"})
+    s.states["c1"] = _aged(a, 120) | {"first_seen": _aged(a, 120)["first_seen"]}
+    b = s.record(_cam(), {"category": "roadworks", "confidence": 0.8, "description": "cones"})
+    assert b["first_seen"] == s.states["c1"]["first_seen"] != b["last_checked"]   # 2 h run kept
+    assert s.incidents()[0]["rechecking"] is False
+
+
+def test_resolved_incident_disappears():
+    from backend.store import IncidentStore
+    s = IncidentStore()
+    s.record(_cam(), {"category": "collision", "confidence": 0.9, "description": "x"})
+    s.record(_cam(), {"category": "clear", "confidence": 0.9, "description": "x"})
+    assert s.incidents() == []
+
+
+def test_stale_incident_rechecking_then_hidden():
+    from backend.store import IncidentStore
+    s = IncidentStore()
+    a = s.record(_cam(), {"category": "roadworks", "confidence": 0.8, "description": "x"})
+    s2 = IncidentStore()
+    s2.restore([_aged(a, 120)])                       # saved label from 2 h ago, after a restart
+    assert s2.incidents()[0]["rechecking"] is True    # shown greyed until we try again
+    s2.mark_attempt("c1"); s2.record_failure("c1", "model")
+    assert s2.incidents() == [] and s2.stale_hidden_count() == 1   # retry failed: status unknown
