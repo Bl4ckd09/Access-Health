@@ -32,7 +32,7 @@ REVISED_RULES = {
 }
 
 
-@app.function(secrets=[modal.Secret.from_name("aegis-cloud"), modal.Secret.from_name("modal-model-api")], timeout=1200, max_containers=1)
+@app.function(secrets=[modal.Secret.from_name("aegis-cloud")], timeout=1200, max_containers=1)
 def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale: int = 1, url: str = "") -> list[dict]:
     import asyncio
     import time
@@ -42,11 +42,7 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale:
     from backend import config, vl
 
     config.VL_MODEL = model
-    if url.startswith("env:"):   # Modal Model API: URL + proxy token come from the modal-model-api secret
-        import os
-        config.VL_OPENAI_URL = os.environ[url[4:]].rstrip("/") + ("" if os.environ[url[4:]].rstrip("/").endswith("/v1") else "/v1")
-        config.LLM_API_KEY = os.environ["MODAL_PROXY_TOKEN"]
-    elif url:   # self-hosted vLLM on Modal: don't send the Nebius key there
+    if url:   # self-hosted vLLM on Modal: don't send the Nebius key there
         config.VL_OPENAI_URL = url
         config.LLM_API_KEY = ""
     if not hasattr(vl, "_ORIGINAL_PROMPT"):      # containers are reused between arms
@@ -107,10 +103,8 @@ def run_arm(frames: list[tuple[str, bytes]], model: str, revised: bool, upscale:
 
 
 @app.local_entrypoint()
-def main(manifest: str = "eval/frames/manifest.json", arms_only: str = "", limit: int = 0):
+def main(manifest: str = "eval/frames/manifest.json", arms_only: str = ""):
     rows = [r for r in json.loads(Path(manifest).read_text()) if r["label"]]
-    if limit:   # e.g. --limit 1 for a one-frame credit probe
-        rows = rows[:limit]
     frames = [(r["file"], Path("eval/frames", r["file"]).read_bytes()) for r in rows]
     gold = {r["file"]: r["label"] for r in rows}
     arms = [("GLM-5.3-Flash, current prompt", "zai-org/GLM-5.3-Flash", False),
@@ -119,15 +113,8 @@ def main(manifest: str = "eval/frames/manifest.json", arms_only: str = "", limit
             ("GLM-5.3-Flash, current prompt, 2x image", "zai-org/GLM-5.3-Flash", False, 2),
             ("Qwen3.8-27B, current prompt", "Qwen/Qwen3.8-27B", False),
             ("DeepSeek-V4.1-Flash, current prompt", "deepseek-ai/DeepSeek-V4.1-Flash-1017", False),
-            ("Nemotron-Nano-VL on Modal L4, revised prompt", "nemotron-nano-vl", True, 1, SELF_HOSTED_URL),
-            # Modal Model APIs (model ids: fill MODAL_MODEL_IDS below from the dashboard if they differ)
-            ("Modal API: Qwen3.8-Max VL", "qwen3.8-max-vl", True, 1, "env:QWEN_VL_URL"),
-            ("Modal API: Kimi K3.1 Pro", "kimi-k3.1-pro", True, 1, "env:KIMI_URL"),
-            ("Modal API: Inkling", "inkling", True, 1, "env:INKLING_URL"),
-            ("Modal API: Muse Spark Open", "muse-spark-open", True, 1, "env:MUSE_URL"),
-            ("Modal API: GLM 5.3 Flash", "glm-5.3-flash", True, 1, "env:GLM_URL")]
-    PRICE = {"nemotron-nano-vl": (0.0, 0.0), "qwen3.8-max-vl": (2.00, 6.00), "kimi-k3.1-pro": (2.00, 10.00),
-             "inkling": (1.20, 5.00), "muse-spark-open": (1.25, 4.25), "glm-5.3-flash": (0.45, 1.50),"zai-org/GLM-5.3-Flash": (0.15, 0.50), "nvidia/Nemotron-3.5-Super-VL": (0.30, 0.90),
+            ("Nemotron-Nano-VL on Modal L4, revised prompt", "nemotron-nano-vl", True, 1, SELF_HOSTED_URL)]
+    PRICE = {"nemotron-nano-vl": (0.0, 0.0),"zai-org/GLM-5.3-Flash": (0.15, 0.50), "nvidia/Nemotron-3.5-Super-VL": (0.30, 0.90),
              "Qwen/Qwen3.8-27B": (0.45, 3.00), "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20)}
     if arms_only:
         arms = [a for a in arms if arms_only in a[0]]
@@ -137,7 +124,6 @@ def main(manifest: str = "eval/frames/manifest.json", arms_only: str = "", limit
         res = call.get()
         pos = [x for x in res if gold[x["file"]] == "roadworks"]
         neg = [x for x in res if gold[x["file"]] == "clear"] or [None]
-        pos = pos or [{"pred": None}]
         acc = sum(x["pred"] == gold[x["file"]] for x in res) / len(res)
         recall = sum(x["pred"] == "roadworks" for x in pos) / len(pos)
         false_alarms = sum(x["pred"] not in ("clear", None) for x in neg if x)
