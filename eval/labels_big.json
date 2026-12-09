@@ -1,0 +1,537 @@
+[
+ {
+  "file": "JamCams_00001.08962.jpg",
+  "camera": "Finchley Rd Sth of Hillgrove Rd",
+  "label": "roadworks"
+ },
+ {
+  "file": "JamCams_00001.04275.jpg",
+  "camera": "Nine Elms",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.02200.jpg",
+  "camera": "Burdett Rd/Mile End Rd",
+  "label": "roadworks"
+ },
+ {
+  "file": "JamCams_00001.07553.jpg",
+  "camera": "H.Stead Rd/Cardington St",
+  "label": "roadworks"
+ },
+ {
+  "file": "JamCams_00001.07387.jpg",
+  "camera": "Euston Rd/Conway St",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.02646.jpg",
+  "camera": "Armoury Wy/Wandsworth Plain",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00002.00324.jpg",
+  "camera": "A13/A102 EIDR",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.07380.jpg",
+  "camera": "Prince Albert Rd/Parkway",
+  "label": "roadworks"
+ },
+ {
+  "file": "JamCams_00001.02252.jpg",
+  "camera": "Commercial Rd/Gowers Walk",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.03702.jpg",
+  "camera": "A20 Lee High Rd/Belmont Hill",
+  "label": "roadworks"
+ },
+ {
+  "file": "JamCams_00001.08954.jpg",
+  "camera": "A41 Finchley Rd/115 Swiss Cottage",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.07350.jpg",
+  "camera": "City Road/Old Street",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.03608.jpg",
+  "camera": "Farringdon Rd/Cowcross St",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.08962.jpg",
+  "camera": "Finchley Rd Sth of Hillgrove Rd",
+  "label": "roadworks"
+ },
+ {
+  "file": "JamCams_00001.04620.jpg",
+  "camera": "A3 Clapham Road/B221 Bedford Road",
+  "label": "roadworks"
+ },
+ {
+  "file": "JamCams_00001.06549.jpg",
+  "camera": "Chelsea Embankment/Albert Brdg",
+  "label": null
+ },
+ {
+  "file": "JamCams_00001.01409.jpg",
+  "camera": "A10 South of St Peters Way",
+  "label": "obscured"
+ },
+ {
+  "file": "JamCams_00001.04331.jpg",
+  "camera": "Kennington Oval",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.04640.jpg",
+  "camera": "Wandsworth Common North",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.04341.jpg",
+  "camera": "Peckham Rd/Kelly Ave/Lyndhrst Wy",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.07591.jpg",
+  "camera": "Theobalds Rd/Boswell St",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.02352.jpg",
+  "camera": "The Highway/Glamis Road",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.04527.jpg",
+  "camera": "A23 Brixton Hill/Effra Rd",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.03705.jpg",
+  "camera": "Lewisham Way/Florence Road",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.08751.jpg",
+  "camera": "Park Lane Opposite Stanhope Gate",
+  "label": null
+ },
+ {
+  "file": "JamCams_00001.01603.jpg",
+  "camera": "A107 Upper Clapton Rd/Southwold Rd",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00002.00362.jpg",
+  "camera": "Limehouse Tunnel/The Highway",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.07369.jpg",
+  "camera": "Baker St/Marylebone Rd",
+  "label": "clear"
+ },
+ {
+  "file": "JamCams_00001.09701.jpg",
+  "camera": "Goswell Rd Opp Owen St",
+  "label": "clear"
+ },
+ {
+  "file": "retest_JamCams_00001.08962.jpg",
+  "camera": "Finchley Rd Sth of Hillgrove Rd",
+  "label": "roadworks"
+ },
+ {
+  "file": "retest_JamCams_00001.04620.jpg",
+  "camera": "A3 Clapham Road/B221 Bedford Road",
+  "label": "roadworks"
+ },
+ {
+  "file": "b2_JamCams_00001.09702.jpg",
+  "camera": "Angel Islington",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.03654.jpg",
+  "camera": "Old Kent Rd/Glengall Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.06500.jpg",
+  "camera": "Chelsea Embankment/Royal Hosp Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.08750.jpg",
+  "camera": "Hyde Park Corner/Park Lane",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.09630.jpg",
+  "camera": "Caledonian R/Caledonia S",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03656.jpg",
+  "camera": "Old Kent Rd/St James Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.06560.jpg",
+  "camera": "Albert Bridge Rd",
+  "label": "roadworks"
+ },
+ {
+  "file": "b2_JamCams_00001.02259.jpg",
+  "camera": "East India Dock Rd/Amoy Pl",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.04256.jpg",
+  "camera": "Vauxhall Cross",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.02645.jpg",
+  "camera": "Ram St/Barchard St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04473.jpg",
+  "camera": "South Lambeth Rd/Miles St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.07552.jpg",
+  "camera": "H.Stead Rd/Drummond St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03700.jpg",
+  "camera": "A20 Lewisham Way/Parkfield Rd",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.04627.jpg",
+  "camera": "A3 East Of Garratt Lane",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.03664.jpg",
+  "camera": "A2 New Cross Rd/Florence Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.01408.jpg",
+  "camera": "A10 / Downham Road",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.07379.jpg",
+  "camera": "Scrubs Lane/North Pole Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.01260.jpg",
+  "camera": "Old Street/Gt Eastern St",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.03674.jpg",
+  "camera": "A2 New Cross Rd/Lewisham Way",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.07356.jpg",
+  "camera": "Euston Rd/Grays Inn Rd",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00002.00330.jpg",
+  "camera": "A13 Burdett Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03657.jpg",
+  "camera": "Old Kent Rd/Peckham Pk R",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.07305.jpg",
+  "camera": "Wood Lane/A40 Westway",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.02201.jpg",
+  "camera": "Burdett Rd/Hamlets Way",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03707.jpg",
+  "camera": "Lewisham High St/Rennell St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03606.jpg",
+  "camera": "New Kent Rd / Balfour St",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.02205.jpg",
+  "camera": "Burdett Rd/Dod St",
+  "label": "roadworks"
+ },
+ {
+  "file": "b2_JamCams_00001.07390.jpg",
+  "camera": "Tottenham Court Rd/Grafton Way",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04676.jpg",
+  "camera": "Wworth High St/Wworth Plain",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.08953.jpg",
+  "camera": "A41 Finchley Rd/Boundary Rd E",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.07330.jpg",
+  "camera": "City Road / Epworth St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.06520.jpg",
+  "camera": "Buck Palace Rd/Eccleston Bridge",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.05830.jpg",
+  "camera": "Shepherd Bush Gr/Wood Lane",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.01407.jpg",
+  "camera": "A10 North of Lee Street",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04629.jpg",
+  "camera": "A3 East Of West Hill",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.01251.jpg",
+  "camera": "Old Street e of Vince St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03612.jpg",
+  "camera": "St Georges Rd/Hayles St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04276.jpg",
+  "camera": "Nine Elms Ln/Wandsworth Rd",
+  "label": "roadworks"
+ },
+ {
+  "file": "b2_JamCams_00001.04476.jpg",
+  "camera": "South Lambeth Rd/Parry St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04618.jpg",
+  "camera": "A3 Clapham Road/Mayflower Road",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.09554.jpg",
+  "camera": "Camden Rd/Camden St/Lyme St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.01420.jpg",
+  "camera": "A10 North of Brooke Road",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00002.00305.jpg",
+  "camera": "A102 Pear Island",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.07301.jpg",
+  "camera": "St Giles Circus",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.06595.jpg",
+  "camera": "Brompton Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00002.00422.jpg",
+  "camera": "Rotherhithe Tunnel Barrier N",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.03865.jpg",
+  "camera": "Herne Hill/Norwood Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00002.00327.jpg",
+  "camera": "A12 Blackwall Tunnel Nthern App/Gillender St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04624.jpg",
+  "camera": "East Hill/Geraldinie Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.01414.jpg",
+  "camera": "A10 Stoke Newington Rd/Barretts Grove",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03507.jpg",
+  "camera": "Tooley St/Bermondsey St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.02269.jpg",
+  "camera": "Commercial Rd/Westport St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03505.jpg",
+  "camera": "Tooley St/Abbots Lane",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04554.jpg",
+  "camera": "Trinity Road - Dorlcote Road",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04244.jpg",
+  "camera": "Westminster Bridge Rd/Waterloo Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.06649.jpg",
+  "camera": "Goldhawk Rd/Hammersmith Grove",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.07925.jpg",
+  "camera": "A5 Kilburn High Rd/Willesden Ln",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.03820.jpg",
+  "camera": "Lewisham High St/Courthill Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.09726.jpg",
+  "camera": "Upper St/Theberton St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00002.00390.jpg",
+  "camera": "Limehouse Tnl Aspen Way",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00002.00815.jpg",
+  "camera": "A12 Wansbeck Road",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04641.jpg",
+  "camera": "Queenstwn Rd/Chelsea Bridge",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.04339.jpg",
+  "camera": "Camberwell New Rd/Vassall Rd",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00001.06625.jpg",
+  "camera": "A205 Upper RMond Rd/Sheen Lane",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.08006.jpg",
+  "camera": "Neasden Ln North/A406",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00002.00389.jpg",
+  "camera": "Limehouse Tnl East Portal E/B",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.02145.jpg",
+  "camera": "High Street/Rick Roberts Way",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.08926.jpg",
+  "camera": "Wellington Rd/St Johns Wd Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04343.jpg",
+  "camera": "Camberwell New Rd/Lotian Rd",
+  "label": null
+ },
+ {
+  "file": "b2_JamCams_00001.03610.jpg",
+  "camera": "Blackfriars Rd/Pocock St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04303.jpg",
+  "camera": "Kennington Lane/Kennington Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.01551.jpg",
+  "camera": "Rosebery Av/Mount Pleasant",
+  "label": "obscured"
+ },
+ {
+  "file": "b2_JamCams_00002.00925.jpg",
+  "camera": "STT Southern Portal Bus Lane",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.04254.jpg",
+  "camera": "Albert Emb/Tinworth St",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00001.09551.jpg",
+  "camera": "Camden High St/Kentish Town Rd",
+  "label": "clear"
+ },
+ {
+  "file": "b2_JamCams_00002.00110.jpg",
+  "camera": "A406 Brentfield Rd",
+  "label": "clear"
+ }
+]
