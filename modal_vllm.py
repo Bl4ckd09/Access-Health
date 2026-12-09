@@ -22,8 +22,8 @@ import subprocess
 
 import modal
 
-MODEL = "nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-FP8"
-SERVED_NAME = "nemotron-nano-vl"   # identical to hp-15's --served-model-name
+MODEL = os.environ.get("AEGIS_VLLM_MODEL", "nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-FP8")
+SERVED_NAME = os.environ.get("AEGIS_VLLM_SERVED", "nemotron-nano-vl")   # default identical to hp-15
 PORT = 8000
 
 # Mirror the hp-15 install: CUDA 13 / Ubuntu 24.04 / py3.12, torch cu130, then vLLM nightly cu130.
@@ -44,6 +44,9 @@ else:
         .env({"HF_HUB_ENABLE_HF_TRANSFER": "1"})
     )
 
+# The container re-imports this file without the deploy shell's env vars, so bake the choice into the
+# image; otherwise the server silently falls back to the default model.
+image = image.env({"AEGIS_VLLM_MODEL": MODEL, "AEGIS_VLLM_SERVED": SERVED_NAME})
 app = modal.App("aegis-vllm")
 # Persist the ~12GB FP8 weights across cold starts so only the first run downloads them.
 hf_cache = modal.Volume.from_name("aegis-hf-cache", create_if_missing=True)
