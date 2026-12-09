@@ -113,11 +113,12 @@ def main(manifest: str = "eval/frames/manifest.json", arms_only: str = ""):
             ("GLM-5.3-Flash, current prompt, 2x image", "zai-org/GLM-5.3-Flash", False, 2),
             ("Qwen3.8-27B, current prompt", "Qwen/Qwen3.8-27B", False),
             ("DeepSeek-V4.1-Flash, current prompt", "deepseek-ai/DeepSeek-V4.1-Flash-1017", False),
+            ("Qwen3.8-27B, revised prompt", "Qwen/Qwen3.8-27B", True),
             ("Nemotron-Nano-VL on Modal L4, revised prompt", "nemotron-nano-vl", True, 1, SELF_HOSTED_URL)]
     PRICE = {"nemotron-nano-vl": (0.0, 0.0),"zai-org/GLM-5.3-Flash": (0.15, 0.50), "nvidia/Nemotron-3.5-Super-VL": (0.30, 0.90),
              "Qwen/Qwen3.8-27B": (0.45, 3.00), "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20)}
     if arms_only:
-        arms = [a for a in arms if arms_only in a[0]]
+        arms = [a for a in arms if any(k.strip() == a[0] for k in arms_only.split("|")) or arms_only == a[0] or (("|" not in arms_only) and arms_only in a[0])]
     calls = [run_arm.spawn(frames, *a[1:]) for a in arms]
     report = {}
     for (name, model, *_), call in zip(arms, calls):
