@@ -25,7 +25,7 @@ import modal
 # Public catalog, 2026-09-27 (tokenfactory.nebius.com/api/public/models_info).
 # Vision: GLM-5.3-Flash — cheap and fast enough for a six-way JamCam label.
 # Briefing: same Nemotron Nano family the Spark served from llama.cpp.
-VL_MODEL = os.environ.get("AEGIS_VL_MODEL", "zai-org/GLM-5.3-Flash")
+VL_MODEL = os.environ.get("AEGIS_VL_MODEL", "qwen4-a3b")   # self-hosted on Modal H100 (modal_vllm.py); was zai-org/GLM-5.3-Flash on Nebius
 BRIEFING_MODEL = "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B"
 NEBIUS = "https://api.tokenfactory.nebius.com/v1"
 
@@ -36,7 +36,9 @@ image = (
         "AEGIS_DATA_DIR": "/data",
         "AEGIS_BBOX": "51.450,-0.270,51.572,0.005",   # approx. TfL Zones 1-2 (lat_min,lon_min,lat_max,lon_max)
         "AEGIS_RIPPLE_RADIUS": "4500",
-        "AEGIS_VL_OPENAI_URL": NEBIUS,
+        "AEGIS_VL_OPENAI_URL": os.environ.get("AEGIS_VL_URL", "https://cursorhackathon--aegis-vllm-serve.us-east.modal.run/v1"),
+        "AEGIS_VL_REASONING_EFFORT": "low",
+        "AEGIS_VL_TIMEOUT": "600",   # first call after idle waits for the GPU to boot (~4-8 min)
         "AEGIS_VL_MODEL": VL_MODEL,
         "AEGIS_BRIEFING_URL": NEBIUS,
         "AEGIS_BRIEFING_MODEL": BRIEFING_MODEL,
@@ -63,7 +65,7 @@ vol = modal.Volume.from_name("aegis-api-data", create_if_missing=True)
     memory=2048,
     timeout=900,
     volumes={"/data": vol},
-    secrets=[modal.Secret.from_name("aegis-cloud")],
+    secrets=[modal.Secret.from_name("aegis-cloud"), modal.Secret.from_name("aegis-vllm-key")],
     min_containers=0,
     max_containers=1,
     scaledown_window=900,

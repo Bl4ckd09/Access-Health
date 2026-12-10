@@ -12,6 +12,10 @@ VL_OPENAI_URL = os.environ.get("AEGIS_VL_OPENAI_URL", "http://localhost:8090/v1"
 # Bearer token for a hosted OpenAI-compatible API (Nebius Token Factory).
 # Unset on the Spark, where vLLM listens with no auth.
 LLM_API_KEY = os.environ.get("NEBIUS_API_KEY") or os.environ.get("AEGIS_LLM_API_KEY", "")
+# Key for the vision endpoint. Self-hosted vLLM uses its own key (VLLM_API_KEY); otherwise the Nebius key.
+VL_API_KEY = os.environ.get("VLLM_API_KEY", "")   # empty -> fall back to LLM_API_KEY
+# Sent as reasoning_effort to reasoning models when set (e.g. "low" for Qwen4: one label needs little thinking).
+VL_REASONING_EFFORT = os.environ.get("AEGIS_VL_REASONING_EFFORT", "")
 
 # --- Operator-briefing text model (NVIDIA Nemotron on llama.cpp) ---
 # Nemotron-3-Nano-30B is served by llama.cpp at :30000 (OpenAI-compatible). It is a reasoning

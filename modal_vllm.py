@@ -75,6 +75,7 @@ hf_cache = modal.Volume.from_name("aegis-hf-cache", create_if_missing=True)
     image=image,
     gpu=os.environ.get("AEGIS_VLLM_GPU", "H100"),   # H100 = native FP8 like the Spark; L4 (Ada) also runs FP8 and is ~6x cheaper
     volumes={"/root/.cache/huggingface": hf_cache},
+    secrets=[modal.Secret.from_name("aegis-vllm-key")],   # VLLM_API_KEY: the endpoint is public, so require a key
     memory=int(os.environ.get("AEGIS_VLLM_MEMORY", "16384")),   # Qwen4 keeps a ~20 GB N-gram table in host RAM
     timeout=60 * 60,
     scaledown_window=300,            # stay warm 5 min after last request (avoids re-cold-start)
@@ -87,6 +88,6 @@ def serve():
         f"vllm serve {MODEL} --host 0.0.0.0 --port {PORT} "
         f"--served-model-name {SERVED_NAME} --trust-remote-code "
         f"--max-model-len 8192 --limit-mm-per-prompt '{{\"image\":1}}' "
-        f"--gpu-memory-utilization 0.90 --max-num-seqs 64 {EXTRA_FLAGS}"   # L4: Mamba cache fits ~130 seqs; we send <=24
+        f"--gpu-memory-utilization 0.90 --max-num-seqs 64 --api-key \"$VLLM_API_KEY\" {EXTRA_FLAGS}"   # L4: Mamba cache fits ~130 seqs; we send <=24
     )
     subprocess.Popen(cmd, shell=True)

@@ -104,10 +104,11 @@ def _normalize(result: dict) -> Optional[dict]:
     }
 
 
-def _auth_headers() -> dict:
-    if not config.LLM_API_KEY:
+def _auth_headers(key: str | None = None) -> dict:
+    key = config.LLM_API_KEY if key is None else key
+    if not key:
         return {}
-    return {"Authorization": f"Bearer {config.LLM_API_KEY}"}
+    return {"Authorization": f"Bearer {key}"}
 
 
 def _honor_429(response: httpx.Response) -> None:
@@ -151,10 +152,10 @@ def _spend() -> bool:
 _OVER_BUDGET = httpx.Response(503, json={"error": "daily model budget reached"})
 
 
-async def _post_chat(client: httpx.AsyncClient, url: str, payload: dict) -> httpx.Response:
+async def _post_chat(client: httpx.AsyncClient, url: str, payload: dict, key: str | None = None) -> httpx.Response:
     """POST /chat/completions. One retry after Retry-After on HTTP 429. Stops at the daily cap."""
     await _wait_out_rate_limit()
-    headers = _auth_headers()
+    headers = _auth_headers(key)
     if not _spend():
         return _OVER_BUDGET
     r = await client.post(url, json=payload, headers=headers, timeout=config.VL_TIMEOUT_SECONDS)
@@ -192,13 +193,15 @@ async def _classify_openai(client: httpx.AsyncClient, b64: str) -> Optional[dict
             {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
         ]}],
     }
+    if config.VL_REASONING_EFFORT:
+        payload["reasoning_effort"] = config.VL_REASONING_EFFORT
     url = f"{config.VL_OPENAI_URL}/chat/completions"
-    r = await _post_chat(client, url, payload)
+    r = await _post_chat(client, url, payload, key=config.VL_API_KEY or None)
     # Some hosted models accept JSON mode but reject json_schema. The prompt
     # already demands the same object, and _extract_json tolerates prose.
     if r.status_code in (400, 422):
         payload = {**payload, "response_format": {"type": "json_object"}}
-        r = await _post_chat(client, url, payload)
+        r = await _post_chat(client, url, payload, key=config.VL_API_KEY or None)
     r.raise_for_status()
     return _extract_json(_message_text(r.json()["choices"][0]["message"]))
 
