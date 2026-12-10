@@ -6,7 +6,7 @@ Live road incidents in central London, spotted by AI on TfL traffic cameras. Peo
 
 ![Access Health: map of central London with an incident panel showing a blurred live camera frame](docs/images/access-health-live.jpg)
 
-Winner, Hack for Impact London Hackathon 2026 (NVIDIA × UK Gov DSIT), and the UK Government Open-Source AI Builder Pack & NVIDIA DGX Spark. Built by Sun Hwang · [GitHub](https://github.com/Bl4ckd09) · [LinkedIn](https://www.linkedin.com/in/sunjhwang)
+Winner, Hack for Impact London Hackathon 2026 (NVIDIA × UK Gov DSIT), and received the UK Government Open-Source AI Builder Pack & NVIDIA DGX Spark. Built by Sun Hwang · [GitHub](https://github.com/Bl4ckd09) · [LinkedIn](https://www.linkedin.com/in/sunjhwang)
 
 ## What it does
 
