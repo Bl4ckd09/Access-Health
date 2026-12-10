@@ -18,30 +18,25 @@ Winner, Hack for Impact London Hackathon 2026 (NVIDIA × UK Gov DSIT), and the U
 ## How it works
 
 ```mermaid
-flowchart TB
-    tfl["TfL JamCam API<br/>352×288 JPEG per camera"]
-    subgraph server["Modal CPU app: aegis-api (FastAPI, scale to zero)"]
-        sweep["On-demand sweep<br/>only while someone is viewing<br/>11 cameras per 12 s, overlapped"]
-        blur["Privacy pass<br/>NanoDet-Plus ONNX on OpenCV<br/>blurs people + plate band of vehicles<br/>fails closed: undecodable frame is dropped"]
-        drop(["raw frame discarded<br/>(memory only)"])
-        store["Labels only<br/>first_seen · last_checked · category<br/>saved to Modal Volume every 60 s"]
-        cap["Daily call cap<br/>6,000 model calls per UTC day"]
+flowchart LR
+    cam["TfL JamCam<br/>~450 cameras"] --> blur
+    subgraph api["Modal CPU · aegis-api"]
+        blur["Blur people + plates<br/>NanoDet · OpenCV"] --> lbl["Labels only<br/>Modal Volume"]
     end
-    subgraph gpu["Modal GPU app: aegis-vllm (H100, scale to zero)"]
-        vlm["Qwen4-35B-A3B FP8 on vLLM<br/>JSON-schema output · reasoning_effort low<br/>API key required"]
-    end
-    feed["TfL Road Disruption feed"]
-    hud["HUD on Vercel<br/>Leaflet + OpenStreetMap<br/>/api/* rewritten to Modal"]
-
-    tfl --> sweep --> blur
-    blur --> drop
-    blur -- "blurred frame only" --> vlm
-    vlm -- "one label" --> store
-    cap -. "guards" .-> vlm
-    feed -- "compare: seen before TfL?" --> store
-    store --> hud
-    hud -- "click a camera: fetch, blur, return<br/>Cache-Control: no-store" --> blur
+    blur -- "blurred frame only" --> vlm["Qwen4-35B-A3B<br/>vLLM · H100"]
+    vlm -- "one label" --> lbl
+    feed["TfL disruption feed"] -- "seen before TfL?" --> lbl
+    lbl --> hud["HUD on Vercel<br/>Leaflet + OSM"]
 ```
+
+| Part | Technical detail |
+|---|---|
+| Sweep | Runs only while someone is viewing. 11 cameras every 12 s, batches overlap, up to 3 in flight |
+| Privacy pass | NanoDet-Plus ONNX on OpenCV (CPU). Blurs padded person boxes and the bottom band of each vehicle. Fails closed. Raw frames stay in memory |
+| Vision model | Qwen4-35B-A3B FP8 on vLLM (Modal H100, scale to zero, API key). JSON-schema output, `reasoning_effort: low`, 1,500-token budget |
+| Labels | `first_seen`, `last_checked`, category. Saved to a Modal Volume every 60 s, restored after a restart. Older than 30 min: re-checked or hidden |
+| TfL feed | Road Disruption API. Each incident is matched to the feed to show "not in TfL feed yet" or "seen N min before TfL" |
+| HUD | Static site on Vercel. `/api/*` is rewritten to the Modal API. Camera click returns a freshly blurred frame with `Cache-Control: no-store` |
 
 ## Privacy
 
