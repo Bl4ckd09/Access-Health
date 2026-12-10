@@ -24,27 +24,7 @@
     <ul id="incidents" aria-live="polite"></ul>
     <section class="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <svg class="flow-svg" viewBox="0 0 340 248" role="img" aria-labelledby="flow-t flow-d">
-        <title id="flow-t">Where camera images go</title>
-        <desc id="flow-d">A TfL camera frame enters our server, where people are blurred and the raw frame is dropped. Only the blurred frame goes to the AI model on Nebius, which returns one label. The label is compared with the TfL disruption feed and shown on the map.</desc>
-        <defs><marker id="arw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111418"/></marker></defs>
-        <g class="edges" fill="none" stroke="#111418" stroke-width="1.5" marker-end="url(#arw)">
-          <path d="M80 38V60"/>
-          <path d="M150 87H188"/>
-          <path d="M260 112V150H152"/>
-          <path d="M190 199H172V164H152" stroke-dasharray="4 3"/>
-          <path d="M80 170V208"/>
-        </g>
-        <rect class="zone" x="2" y="44" width="164" height="134" rx="4"/>
-        <text class="zone-t" x="10" y="56">Our server</text>
-        <g class="node"><rect x="10" y="8" width="140" height="30"/><text x="80" y="28">TfL camera</text></g>
-        <g class="node key"><rect x="10" y="62" width="140" height="50"/><rect class="bar" x="18" y="68" width="20" height="6"/><rect class="bar" x="41" y="68" width="10" height="6"/><text x="80" y="88">Blur people</text><text class="sub" x="80" y="102">raw frame dropped</text></g>
-        <g class="node ext"><rect x="190" y="62" width="140" height="50"/><text x="260" y="84">AI model</text><text class="sub" x="260" y="99">sees blurred frames only</text></g>
-        <g class="node"><rect x="10" y="140" width="140" height="30"/><text x="80" y="160">Label only</text></g>
-        <text class="edge-t" x="262" y="180">compared with</text>
-        <g class="node ext"><rect x="190" y="184" width="140" height="30"/><text x="260" y="204">TfL feed</text></g>
-        <g class="node"><rect x="10" y="210" width="140" height="30"/><text x="80" y="230">Map</text></g>
-      </svg>
+      <img class="flow-svg" src="architecture.svg" width="380" height="252" alt="TfL JamCam API frames go to the Modal CPU app, where NanoDet and OpenCV blur people and the raw frame is dropped. Only the blurred frame goes to Qwen4-35B-A3B on vLLM on a Modal H100, which returns one label. Labels are saved to a Modal Volume, compared with the TfL Road Disruption API, and shown on this Vercel HUD.">
     </section>
     <p class="foot"><strong>Winner, Hack for Impact London Hackathon 2026</strong> (NVIDIA × UK Gov DSIT) and the UK Government Open-Source AI Builder Pack &amp; NVIDIA DGX Spark<br>
     Built by <strong>Sun Hwang</strong> · <a href="https://github.com/Bl4ckd09" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://www.linkedin.com/in/sunjhwang" target="_blank" rel="noopener noreferrer">LinkedIn</a><br>

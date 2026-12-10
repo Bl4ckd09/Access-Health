@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 252" width="760" height="504" role="img" aria-labelledby="t d">
+  <title id="t">Access Health architecture</title>
+  <desc id="d">A TfL JamCam frame enters the Modal CPU app, where NanoDet and OpenCV blur people and plates and the raw frame is dropped. Only the blurred frame goes to Qwen4-35B-A3B on vLLM on a Modal H100, which returns one label. Labels are saved to a Modal Volume, compared with the TfL Road Disruption API, and shown on the Vercel HUD.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #111418; }
+    .box { fill: #ffffff; stroke: #111418; stroke-width: 1.5; }
+    .ext { fill: #f1f0ec; stroke: #111418; stroke-width: 1.5; }
+    .key { fill: #ffffff; stroke: #111418; stroke-width: 2.5; }
+    .t { font-size: 11.6px; font-weight: 700; text-anchor: middle; }
+    .s { font-size: 9.6px; fill: #5d636b; text-anchor: middle; }
+    .zone { fill: none; stroke: #111418; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .zt { font-size: 9.2px; font-weight: 700; }
+    .et { font-size: 9.2px; fill: #5d636b; text-anchor: middle; }
+    .bar { fill: #111418; }
+  </style>
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111418"/></marker></defs>
+  <rect x="0" y="0" width="380" height="252" fill="#ffffff"/>
+  <g fill="none" stroke="#111418" stroke-width="1.5" marker-end="url(#a)">
+    <path d="M90 38V60"/>
+    <path d="M170 89H208"/>
+    <path d="M290 116V152H172"/>
+    <path d="M210 203H190V164H172" stroke-dasharray="4 3"/>
+    <path d="M90 172V210"/>
+  </g>
+  <rect class="zone" x="2" y="44" width="184" height="136" rx="4"/>
+  <text class="zt" x="180" y="56" text-anchor="end">Modal CPU · FastAPI</text>
+  <rect class="ext" x="10" y="8" width="160" height="30"/><text class="t" x="90" y="27">TfL JamCam API</text>
+  <rect class="key" x="10" y="62" width="160" height="54"/>
+  <rect class="bar" x="18" y="68" width="20" height="6"/><rect class="bar" x="41" y="68" width="10" height="6"/>
+  <text class="t" x="90" y="91">NanoDet + OpenCV</text><text class="s" x="90" y="106">blur people, drop raw frame</text>
+  <rect class="ext" x="210" y="62" width="160" height="54"/>
+  <text class="t" x="290" y="85">Qwen4-35B-A3B · vLLM</text><text class="s" x="290" y="100">Modal H100 · blurred frames only</text>
+  <rect class="box" x="10" y="142" width="160" height="30"/><text class="t" x="90" y="161">Labels · Modal Volume</text>
+  <text class="et" x="290" y="183">compared with</text>
+  <rect class="ext" x="210" y="188" width="160" height="30"/><text class="t" x="290" y="207">TfL Road Disruption API</text>
+  <rect class="box" x="10" y="212" width="160" height="30"/><text class="t" x="90" y="231">Vercel HUD · Leaflet</text>
+</svg>
