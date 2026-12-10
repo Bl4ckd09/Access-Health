@@ -17,17 +17,7 @@ Winner, Hack for Impact London Hackathon 2026 (NVIDIA × UK Gov DSIT), and the U
 
 ## How it works
 
-```mermaid
-flowchart LR
-    cam["TfL JamCam<br/>~450 cameras"] --> blur
-    subgraph api["Modal CPU · aegis-api"]
-        blur["Blur people + plates<br/>NanoDet · OpenCV"] --> lbl["Labels only<br/>Modal Volume"]
-    end
-    blur -- "blurred frame only" --> vlm["Qwen4-35B-A3B<br/>vLLM · H100"]
-    vlm -- "one label" --> lbl
-    feed["TfL disruption feed"] -- "seen before TfL?" --> lbl
-    lbl --> hud["HUD on Vercel<br/>Leaflet + OSM"]
-```
+![Architecture: TfL JamCam API → Modal CPU app (NanoDet + OpenCV blur, raw frame dropped) → Qwen4-35B-A3B on vLLM, Modal H100 (blurred frames only) → labels in a Modal Volume, compared with the TfL Road Disruption API → Vercel HUD](docs/images/architecture.svg)
 
 | Part | Technical detail |
 |---|---|
