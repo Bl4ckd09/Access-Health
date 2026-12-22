@@ -13,7 +13,7 @@ Winner, Hack for Impact London Hackathon 2026 (NVIDIA × UK Gov DSIT), and recei
 - Watches about 450 TfL JamCam cameras across Zones 1 and 2.
 - Labels each frame as one of: collision, lane blocked, emergency on scene, flooding or hazard, standstill traffic, roadworks, camera unclear, or clear. Busy traffic that is still moving counts as clear.
 - Compares each incident with TfL's official disruption feed and flags the ones TfL has not logged yet.
-- Shows how long an incident has been going and when the camera was last checked. Labels older than 30 minutes are re-checked or hidden.
+- Shows how long an incident has been going and when the camera was last checked. The live view hides labels older than 30 minutes by default.
 
 ## How it works
 
@@ -24,7 +24,7 @@ Winner, Hack for Impact London Hackathon 2026 (NVIDIA × UK Gov DSIT), and recei
 | Sweep | Runs only while someone is viewing. 11 cameras every 12 s, batches overlap, up to 3 in flight |
 | Privacy pass | NanoDet-Plus ONNX on OpenCV (CPU). Blurs padded person boxes and the bottom band of each vehicle. Fails closed. Raw frames stay in memory |
 | Vision model | Qwen4-35B-A3B FP8 on vLLM (Modal H100, scale to zero, API key). JSON-schema output, `reasoning_effort: low`, 1,500-token budget |
-| Labels | `first_seen`, `last_checked`, category. Saved to a Modal Volume every 60 s, restored after a restart. Older than 30 min: re-checked or hidden |
+| Labels | `first_seen`, `last_checked`, category. Saved to a Modal Volume every 60 s, restored after a restart. Replay mode shows saved labels regardless of age |
 | TfL feed | Road Disruption API. Each incident is matched to the feed to show "not in TfL feed yet" or "seen N min before TfL" |
 | HUD | Static site on Vercel. `/api/*` is rewritten to the Modal API. Camera click returns a freshly blurred frame with `Cache-Control: no-store` |
 

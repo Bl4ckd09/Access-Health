@@ -7,6 +7,7 @@ import pytest
 
 from backend import config, tfl, vl
 from backend.detector import Detector
+from backend.disruptions import DisruptionPoller
 from backend.models import Camera
 from backend.store import IncidentStore
 
@@ -193,14 +194,16 @@ def _aged(state, minutes):
     return {**state, "last_checked": t, "detected_at": t, "first_seen": state.get("first_seen", t)}
 
 
-def test_ongoing_incident_keeps_first_seen():
-    from backend.store import IncidentStore
+def test_ongoing_incident_keeps_first_seen_after_restart(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "INCIDENTS_JSONL", tmp_path / "i.jsonl")
+    result = {"category": "roadworks", "confidence": 0.8, "description": "cones"}
     s = IncidentStore()
-    a = s.record(_cam(), {"category": "roadworks", "confidence": 0.8, "description": "cones"})
-    s.states["c1"] = _aged(a, 120) | {"first_seen": _aged(a, 120)["first_seen"]}
-    b = s.record(_cam(), {"category": "roadworks", "confidence": 0.8, "description": "cones"})
-    assert b["first_seen"] == s.states["c1"]["first_seen"] != b["last_checked"]   # 2 h run kept
-    assert s.incidents()[0]["rechecking"] is False
+    a = _aged(s.record(_cam(), result), 120)
+    a["first_seen"] = a["last_checked"]
+    restarted = IncidentStore()
+    restarted.restore([a])
+    b = restarted.record(_cam(), result)
+    assert a["first_seen"] == b["first_seen"] != b["last_checked"]
 
 
 def test_resolved_incident_disappears():
@@ -211,12 +214,33 @@ def test_resolved_incident_disappears():
     assert s.incidents() == []
 
 
-def test_stale_incident_rechecking_then_hidden():
-    from backend.store import IncidentStore
+def test_stale_restored_incident_hidden_before_retry(monkeypatch):
+    monkeypatch.setattr(config, "REPLAY_MODE", False)
+    monkeypatch.setattr(config, "STALE_AFTER_SECONDS", 1800)
     s = IncidentStore()
-    a = s.record(_cam(), {"category": "roadworks", "confidence": 0.8, "description": "x"})
-    s2 = IncidentStore()
-    s2.restore([_aged(a, 120)])                       # saved label from 2 h ago, after a restart
-    assert s2.incidents()[0]["rechecking"] is True    # shown greyed until we try again
-    s2.mark_attempt("c1"); s2.record_failure("c1", "model")
-    assert s2.incidents() == [] and s2.stale_hidden_count() == 1   # retry failed: status unknown
+    s.restore([_aged({"camera_id": "c1", "category": "roadworks"}, 120)])
+    assert s.incidents() == []
+    assert s.category_map() == {}
+    assert s.stale_hidden_count() == 1
+    assert DisruptionPoller(None, s).summary()["not_in_feed"] == 0
+
+    s.mark_attempt("c1")
+    s.record_failure("c1", "model")
+    assert s.incidents() == []
+    assert s.category_map() == {}
+    assert s.stale_hidden_count() == 1
+
+
+@pytest.mark.parametrize(("replay", "age_minutes"), [(False, 5), (True, 120)])
+def test_visible_label_within_limit_or_in_replay(monkeypatch, replay, age_minutes):
+    monkeypatch.setattr(config, "REPLAY_MODE", replay)
+    monkeypatch.setattr(config, "STALE_AFTER_SECONDS", 1800)
+    label = _aged({"camera_id": "c1", "category": "roadworks"}, age_minutes)
+    s = IncidentStore()
+    if replay:
+        s.seed([label])
+    else:
+        s.restore([label])
+    assert s.incidents() == [label]
+    assert s.category_map() == {"c1": "roadworks"}
+    assert s.stale_hidden_count() == 0

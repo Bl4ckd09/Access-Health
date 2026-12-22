@@ -113,32 +113,26 @@ class IncidentStore:
         except (KeyError, ValueError):
             return float("inf")
 
+    def _is_stale(self, st: dict) -> bool:
+        return not config.REPLAY_MODE and self._age_s(st) > config.STALE_AFTER_SECONDS
+
     def incidents(self) -> list[dict]:
-        """Current incidents, most recently checked first.
-        - checked within STALE_AFTER_SECONDS: shown normally
-        - older, and not yet re-tried since this process started: shown with rechecking=True
-        - older, and a re-try already failed: hidden, because its status is unknown"""
-        out = []
-        for s in self.states.values():
-            if s["category"] not in config.INCIDENT_CATEGORIES:
-                continue
-            if self._age_s(s) <= config.STALE_AFTER_SECONDS:
-                out.append({**s, "rechecking": False})
-            elif s["camera_id"] not in self._attempt_mono:
-                out.append({**s, "rechecking": True})
+        """Current incidents, most recently checked first."""
+        out = [s for s in self.states.values()
+               if s["category"] in config.INCIDENT_CATEGORIES and not self._is_stale(s)]
         return sorted(out, key=lambda s: s.get("last_checked") or s["detected_at"], reverse=True)
 
     def stale_hidden_count(self) -> int:
         return sum(1 for s in self.states.values()
                    if s["category"] in config.INCIDENT_CATEGORIES
-                   and self._age_s(s) > config.STALE_AFTER_SECONDS and s["camera_id"] in self._attempt_mono)
+                   and self._is_stale(s))
 
     def failing_cameras(self, min_streak: int = 3) -> int:
         return sum(1 for f in self.failures.values() if f["streak"] >= min_streak)
 
     def category_map(self) -> dict[str, str]:
         """camera_id -> current category, for map recolouring."""
-        return {cid: s["category"] for cid, s in self.states.items()}
+        return {cid: s["category"] for cid, s in self.states.items() if not self._is_stale(s)}
 
     def scanned_count(self) -> int:
         return len(self.states)
@@ -154,8 +148,7 @@ class IncidentStore:
         return list(self.states.values())
 
     def restore(self, states: list[dict]) -> None:
-        """Load the last saved labels after a restart. They are shown with their own
-        detected_at time and re-checked as soon as someone is watching."""
+        """Load saved labels so a new check can preserve first_seen."""
         for st in states:
             if st.get("camera_id") and st.get("category") in config.CATEGORIES:
                 self.states[st["camera_id"]] = st
