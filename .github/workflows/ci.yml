@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [zone2-live]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Compile-only for the GPU/Modal pipeline: backend/scripts import
+      # osmnx, opencv and Modal/vLLM services that CI cannot provide, so
+      # requirements.txt is deliberately not installed and tests/ (which
+      # imports backend.detector/ripple) does not run here.
+      - name: Compile Python sources
+        run: python -m compileall -q backend scripts tests ledger modal_api.py modal_ripple.py modal_vllm.py
+      # frontend/ is static (no package.json); syntax-check its only script.
+      - name: Syntax-check frontend script
+        run: node --check frontend/app.js
+      # ledger/ tests are stdlib-only, so they are a real blocking gate.
+      - name: Install pytest
+        run: pip install pytest
+      - name: Run ledger tests
+        run: python -m pytest ledger/tests -q
