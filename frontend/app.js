@@ -49,7 +49,7 @@ function ongoing(x) {
   if (m < 15) return "";
   return m < 120 ? `ongoing ${m} min` : `ongoing ${Math.round(m / 60)} h`;
 }
-const checked = (x) => (x.rechecking ? "re-checking…" : `checked ${ago(x.last_checked || x.detected_at)}`);
+const checked = (x) => `checked ${ago(x.last_checked || x.detected_at)}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function styleFor(cat) {
@@ -69,14 +69,14 @@ async function showDetail(id) {
   const cam = cameras.get(id);
   if (!cam) return;
   const inc = incidents.find((x) => x.camera_id === id);
-  const cat = inc?.category || states[id] || "clear";
+  const cat = states[id];
   const d = $("detail");
   d.hidden = false;
   d.innerHTML = `
     <button class="close" aria-label="Close camera details">×</button>
     <h2>${esc(cam.name)}</h2>
-    <p class="label" style="--c:var(--${cat})">${LABELS[cat] || cat}</p>
-    <p class="meta">${inc ? [`Confidence ${Math.round(inc.confidence * 100)}%`, ongoing(inc), checked(inc)].filter(Boolean).join(" · ") : states[id] ? "No incident in the latest check" : "Not checked yet"}</p>
+    <p class="label" style="--c:var(--${cat || "clear"})">${LABELS[cat] || "Not checked yet"}</p>
+    ${cat ? `<p class="meta">${inc ? [`Confidence ${Math.round(inc.confidence * 100)}%`, ongoing(inc), checked(inc)].filter(Boolean).join(" · ") : "No incident in the latest check"}</p>` : ""}
     <figure class="frame"><span class="wait">Fetching and blurring the live frame…</span>
       <figcaption>Live frame, blurred. Not stored.</figcaption></figure>
     ${inc && lead(inc) ? `<p class="lead">${lead(inc)}</p>` : ""}
@@ -106,10 +106,11 @@ async function showDetail(id) {
 // across the 30 s refresh.
 const openGroups = new Set();
 
-function renderList() {
+function renderList(fresh) {
   const ul = $("incidents");
   if (!incidents.length) {
-    ul.innerHTML = `<li><p class="empty">No incidents right now. Roads in view look clear.</p></li>`;
+    const message = fresh > 0 ? "No incidents right now. Roads in view look clear." : "No recent results yet.";
+    ul.innerHTML = `<li><p class="empty">${message}</p></li>`;
     return;
   }
   const groups = Object.keys(LABELS)
@@ -119,8 +120,8 @@ function renderList() {
     <li><details data-cat="${cat}" ${openGroups.has(cat) ? "open" : ""} style="--c:var(--${cat})">
       <summary><span class="bar"></span><strong>${LABELS[cat]}</strong><span class="count">${xs.length}</span></summary>
       <ul class="group">${xs.map((x) => `
-        <li><button data-id="${esc(x.camera_id)}" class="${x.rechecking ? "stale" : ""}">
-          <span>${esc(x.common_name)}${lead(x) && !x.rechecking ? `<br><em class="lead">${lead(x)}</em>` : ""}</span>
+        <li><button data-id="${esc(x.camera_id)}">
+          <span>${esc(x.common_name)}${lead(x) ? `<br><em class="lead">${lead(x)}</em>` : ""}</span>
           <span class="ago">${[ongoing(x), checked(x)].filter(Boolean).join("<br>")}</span>
         </button></li>`).join("")}
       </ul>
@@ -145,15 +146,13 @@ async function refresh() {
     states = st;
     incidents = inc.filter((x) => cameras.has(x.camera_id));
     for (const [id, m] of markers) m.setStyle(styleFor(states[id]));
-    renderList();
+    renderList(health.fresh);
     const mins = Math.round(health.fresh_window_s / 60);
     $("status").textContent = health.calls_today >= health.daily_cap
-      ? "Daily AI budget reached. Showing the last results."
+      ? "Daily AI budget reached. Checks resume tomorrow."
       : health.fresh
         ? `${health.cameras_monitored} cameras · ${health.fresh} checked in the last ${mins} min`
-        : health.last_scan_at
-          ? `${health.cameras_monitored} cameras · showing results from ${ago(health.last_scan_at)}, refreshing now`
-          : `${health.cameras_monitored} cameras · first check under way`;
+        : `${health.cameras_monitored} cameras · waking up the vision model, first results in about 4 to 8 min`;
     const ahead = insight?.not_in_feed || 0;
     const best = insight?.best_lead;
     $("headline").hidden = !(ahead || best);
