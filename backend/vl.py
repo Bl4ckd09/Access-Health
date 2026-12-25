@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import time
 from typing import Optional
@@ -70,6 +71,21 @@ CLASSIFY_SCHEMA = {
     },
     "required": ["category", "confidence", "description"],
 }
+
+_STATIC_CLASSIFIER_DIGEST = hashlib.sha256(
+    json.dumps({"prompt": CLASSIFY_PROMPT, "schema": CLASSIFY_SCHEMA}, sort_keys=True).encode("utf-8")
+).hexdigest()[:16]
+
+
+def classifier_key() -> tuple:
+    """Effective classifier configuration key for exact-frame deduplication."""
+    return (
+        config.VL_OPENAI_URL,
+        config.VL_MODEL,
+        config.VL_REASONING_EFFORT,
+        config.VL_MAX_TOKENS,
+        _STATIC_CLASSIFIER_DIGEST,
+    )
 
 
 def _extract_json(text: str) -> Optional[dict]:

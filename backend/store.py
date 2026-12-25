@@ -24,8 +24,10 @@ class IncidentStore:
         # camera_id -> latest state dict (all scanned cameras, including "clear")
         self.states: dict[str, dict] = {}
         self.classifications = 0          # total VL calls that returned a result
+        self.dedup_hits = 0               # unchanged frames skipped before blur/VL
         self.sweeps = 0
-        self._classified_mono: dict[str, float] = {}   # camera_id -> time.monotonic() of last result
+        self._classified_mono: dict[str, float] = {}   # camera_id -> time.monotonic() of last VL result
+        self._checked_mono: dict[str, float] = {}      # camera_id -> time.monotonic() of last dedup check
         self.last_scan_at: Optional[str] = None
         self.dirty = False                 # states changed since the last save to disk
         self._attempt_mono: dict[str, float] = {}      # camera_id -> last check attempt (this process)
@@ -60,6 +62,7 @@ class IncidentStore:
             "image_thumb_url": f"/api/frame/{cam.id}",  # live, blurred, never stored
             "detected_at": now,          # kept for compatibility: same as last_checked
             "first_seen": first_seen or now,
+            "last_classified": now,
             "last_checked": now,
             # preserve any cross-reference annotations the matcher added
             "matched_disruption_id": st.get("matched_disruption_id"),
@@ -76,6 +79,7 @@ class IncidentStore:
         self.dirty = True
         self.classifications += 1
         self._classified_mono[cam.id] = time.monotonic()
+        self._checked_mono.pop(cam.id, None)
         self.last_scan_at = now
 
         if category in config.INCIDENT_CATEGORIES:
@@ -89,9 +93,18 @@ class IncidentStore:
         except Exception as e:
             print(f"[store] jsonl append failed: {e}")
 
+    def record_dedup_hit(self, camera_id: str) -> None:
+        """Advance only the local poll deadline for an unchanged frame.
+        Does not mutate first_seen, last_classified, or last_checked."""
+        self.dedup_hits += 1
+        self.failures.pop(camera_id, None)
+        self._checked_mono[camera_id] = time.monotonic()
+
     def is_fresh(self, camera_id: str, ttl: float) -> bool:
-        """True if this camera was classified less than ttl seconds ago."""
-        t = self._classified_mono.get(camera_id)
+        """True if this camera was classified or dedup-checked less than ttl seconds ago."""
+        t_cls = self._classified_mono.get(camera_id)
+        t_chk = self._checked_mono.get(camera_id)
+        t = max((v for v in (t_cls, t_chk) if v is not None), default=None)
         return t is not None and (time.monotonic() - t) < ttl
 
     def mark_sweep(self) -> None:
@@ -138,9 +151,9 @@ class IncidentStore:
         return len(self.states)
 
     def fresh_count(self, ttl: float) -> int:
-        """Cameras classified by this process within the last ttl seconds."""
-        now = time.monotonic()
-        return sum(1 for t in self._classified_mono.values() if now - t < ttl)
+        """Cameras classified or dedup-checked by this process within the last ttl seconds."""
+        cids = set(self._classified_mono) | set(self._checked_mono)
+        return sum(1 for cid in cids if self.is_fresh(cid, ttl))
 
     # --- persistence: labels only, never images ---------------------------------
     def dump(self) -> list[dict]:

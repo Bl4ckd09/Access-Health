@@ -8,6 +8,7 @@ sweep it sleeps to pace roughly to the JamCams refresh interval, then repeats.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import time
 
 from . import config, privacy, tfl, vl
@@ -26,6 +27,7 @@ class Detector:
         self.task: asyncio.Task | None = None
         self._stop = False
         self._cursor = 0            # rolling position into the camera universe
+        self._last_frame_key: dict[str, tuple[str, tuple]] = {}  # camera_id -> (jpeg_sha256, classifier_key)
 
     async def _classify_one(self, cam: Camera) -> None:
         async with self.sem:
@@ -38,6 +40,10 @@ class Detector:
             if not img:
                 self.store.record_failure(cam.id, "frame")
                 return
+            frame_key = (hashlib.sha256(img).hexdigest(), vl.classifier_key())
+            if cam.id in self.store.states and self._last_frame_key.get(cam.id) == frame_key:
+                self.store.record_dedup_hit(cam.id)
+                return
             # Privacy: the vision model only ever sees the blurred frame, and no frame is written to disk.
             red = await asyncio.to_thread(privacy.redact, img)
             if red is None:
@@ -48,6 +54,7 @@ class Detector:
                 self.store.record_failure(cam.id, "model")
                 return
             self.store.record(cam, result)
+            self._last_frame_key[cam.id] = frame_key
 
     def _next_batch(self, cams: list[Camera]) -> list[Camera]:
         """The next rolling window of SWEEP_BATCH cameras, wrapping around the universe."""
