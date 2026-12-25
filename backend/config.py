@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 # --- Perception VLM (the detector) ---
 # OpenAI-compatible serving only (vLLM / llama.cpp / any /v1 server). The VL model is
@@ -50,10 +51,25 @@ RIPPLE_GPU_BFS_MIN_NODES = int(os.environ.get("AEGIS_RIPPLE_GPU_BFS_MIN_NODES", 
 # the map while GPU cost stays flat (bounded per-batch) instead of scaling to N per sweep.
 CAMERA_LIMIT = int(os.environ["AEGIS_CAMERA_LIMIT"]) if os.environ.get("AEGIS_CAMERA_LIMIT") else None
 DETECT_CONCURRENCY = int(os.environ.get("AEGIS_CONCURRENCY", "8"))   # parallel VL calls in flight
+FETCH_CONCURRENCY = int(os.environ.get("AEGIS_FETCH_CONCURRENCY", "8"))    # bounded TfL fetches
+REDACT_CONCURRENCY = int(os.environ.get("AEGIS_REDACT_CONCURRENCY", "1"))  # 1 blur worker on 0.5 CPU
 SWEEP_BATCH = int(os.environ.get("AEGIS_SWEEP_BATCH", "40"))         # cameras classified per rolling batch
-BATCH_INTERVAL_SECONDS = float(os.environ.get("AEGIS_BATCH_INTERVAL", "12"))  # gap between batches
+BATCH_INTERVAL_SECONDS = float(os.environ.get("AEGIS_BATCH_INTERVAL", "12"))  # gap between batches (Nebius default)
 POLL_INTERVAL_SECONDS = int(os.environ.get("AEGIS_POLL_INTERVAL", "180"))  # disruptions feed refresh
 VL_TIMEOUT_SECONDS = float(os.environ.get("AEGIS_VL_TIMEOUT", "120"))
+
+
+def is_nebius_vl() -> bool:
+    """True when vision calls target Nebius Token Factory (60 RPM baseline)."""
+    host = (urlparse(VL_OPENAI_URL).hostname or "").lower()
+    return host == "nebius.com" or host.endswith(".nebius.com")
+
+
+def effective_batch_interval() -> float:
+    """Honor explicit AEGIS_BATCH_INTERVAL; otherwise pace at 12s for Nebius and 1s for self-hosted vLLM."""
+    if os.environ.get("AEGIS_BATCH_INTERVAL"):
+        return BATCH_INTERVAL_SECONDS
+    return BATCH_INTERVAL_SECONDS if is_nebius_vl() else min(BATCH_INTERVAL_SECONDS, 1.0)
 
 # --- Zone 1 filter + on-demand sweep (cost control) ---
 def parse_bbox(raw: str | None) -> tuple[float, float, float, float] | None:

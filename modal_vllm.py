@@ -79,6 +79,7 @@ hf_cache = modal.Volume.from_name("aegis-hf-cache", create_if_missing=True)
     memory=int(os.environ.get("AEGIS_VLLM_MEMORY", "16384")),   # Qwen4 keeps a ~20 GB N-gram table in host RAM
     timeout=60 * 60,
     scaledown_window=300,            # stay warm 5 min after last request (avoids re-cold-start)
+    max_containers=int(os.environ.get("AEGIS_VLLM_MAX_CONTAINERS", "1")),  # cap at 1 H100 during bursts
     # min_containers=1,              # uncomment for an always-on endpoint during the live demo
 )
 @modal.concurrent(max_inputs=24)     # vLLM continuous-batches concurrent camera frames
