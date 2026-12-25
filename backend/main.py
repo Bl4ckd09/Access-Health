@@ -159,7 +159,7 @@ app = FastAPI(title="Aegis", lifespan=lifespan)
 async def no_cache_ui(request, call_next):
     """The HUD script changed basemaps. Don't let a cached app.js keep the old tiles."""
     path = request.url.path
-    if request.method == "GET" and path.startswith("/api/"):
+    if request.method == "GET" and path.startswith("/api/") and path.rstrip("/") != "/api/health":
         state.touch()
     response = await call_next(request)
     if path == "/" or path.endswith((".js", ".css", ".html")):
@@ -187,6 +187,8 @@ async def health():
         "stale_hidden": state.store.stale_hidden_count(),
         "failing_cameras": state.store.failing_cameras(),
         "sweeps": state.store.sweeps,
+        "classifications": state.store.classifications,
+        "dedup_hits": state.store.dedup_hits,
         "incidents": len(state.store.incidents()),
         "last_scan_at": state.store.last_scan_at,
         "replay_mode": config.REPLAY_MODE,
