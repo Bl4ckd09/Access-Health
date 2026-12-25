@@ -39,6 +39,7 @@ def test_in_bbox(monkeypatch):
 import cv2 as _cv2
 import numpy as _np
 _JPEG = _cv2.imencode(".jpg", _np.full((288, 352, 3), 90, _np.uint8))[1].tobytes()
+_JPEG_ALT = _cv2.imencode(".jpg", _np.full((288, 352, 3), 140, _np.uint8))[1].tobytes()
 
 
 def test_invalid_frame_is_dropped(monkeypatch):
@@ -113,11 +114,85 @@ def test_ttl_respected(rig, monkeypatch):
     assert nebius.call_count == 3
     asyncio.run(det.tick())                       # all fresh -> no new calls
     assert nebius.call_count == 3
-    # age the results past the TTL -> re-classified
+    # age the results past the TTL with a new frame -> re-classified
     for k in det.store._classified_mono:
         det.store._classified_mono[k] -= 601
+    monkeypatch.setattr(tfl, "get_frame", AsyncMock(return_value=_JPEG_ALT))
     asyncio.run(det.tick())
     assert nebius.call_count == 6
+
+
+def test_dedup_skips_blur_and_vlm_on_identical_bytes_past_ttl(rig, monkeypatch):
+    from backend import privacy
+    make, nebius = rig
+    _, det = make(active=True, n=1)
+    asyncio.run(det.tick())
+    assert nebius.call_count == 1
+    assert det.store.dedup_hits == 0
+
+    # Rig mock classifies as "clear"; use an incident category so staleness is observable.
+    det.store.states["C0"]["category"] = "roadworks"
+    before = dict(det.store.states["C0"])
+    # Age past both TTL (600s) and STALE_AFTER_SECONDS (1800s)
+    det.store._classified_mono["C0"] -= 1900
+    det.store.states["C0"] = _aged(before, 40)
+    aged_snapshot = dict(det.store.states["C0"])
+    assert det.store.incidents() == []
+    assert det.store.category_map() == {}
+
+    redact_spy = AsyncMock()
+    def _fail_if_called(_img):
+        redact_spy()
+        return (_JPEG, 0)
+    monkeypatch.setattr(privacy, "redact", _fail_if_called)
+
+    asyncio.run(det.tick())
+    assert nebius.call_count == 1                 # VLM skipped
+    assert redact_spy.call_count == 0             # blur skipped
+    assert det.store.dedup_hits == 1
+    assert det.store.states["C0"]["first_seen"] == aged_snapshot["first_seen"]
+    assert det.store.states["C0"]["last_classified"] == aged_snapshot["last_classified"]
+    assert det.store.states["C0"]["last_checked"] > aged_snapshot["last_checked"]
+    assert [s["camera_id"] for s in det.store.incidents()] == ["C0"]
+    assert det.store.category_map() == {"C0": "roadworks"}
+    # Poll deadline advanced: immediate next tick does not re-fetch
+    assert asyncio.run(det.tick()) == 0
+    # Dedup hits keep the incident visible past STALE_AFTER_SECONDS
+    assert [s["camera_id"] for s in det.store.incidents()] == ["C0"]
+    assert det.store.category_map() == {"C0": "roadworks"}
+
+
+def test_dedup_misses_on_changed_bytes_or_classifier_config(rig, monkeypatch):
+    make, nebius = rig
+    _, det = make(active=True, n=1)
+    asyncio.run(det.tick())
+    assert nebius.call_count == 1
+
+    # Same bytes, different classifier config -> must classify
+    det.store._classified_mono["C0"] -= 601
+    monkeypatch.setattr(config, "VL_REASONING_EFFORT", "high")
+    asyncio.run(det.tick())
+    assert nebius.call_count == 2
+
+    # Different bytes, same config -> must classify
+    det.store._classified_mono["C0"] -= 601
+    monkeypatch.setattr(tfl, "get_frame", AsyncMock(return_value=_JPEG_ALT))
+    asyncio.run(det.tick())
+    assert nebius.call_count == 3
+
+
+def test_failed_inference_does_not_commit_dedup_key(rig, monkeypatch):
+    make, _ = rig
+    flaky = AsyncMock(side_effect=[None, {"category": "clear", "confidence": 0.9, "description": "ok"}])
+    monkeypatch.setattr(vl, "classify_frame", flaky)
+    _, det = make(active=True, n=1)
+    asyncio.run(det.tick())
+    assert flaky.call_count == 1
+    assert det.store.dedup_hits == 0
+    # Same frame must retry on next tick because previous inference failed
+    asyncio.run(det.tick())
+    assert flaky.call_count == 2
+    assert det.store.classifications == 1
 
 
 def test_window_goes_idle(rig):
@@ -149,6 +224,12 @@ def test_api_get_marks_active_but_not_other_paths():
     # bare client (no lifespan) so no network/startup work runs
     c = TestClient(app)
     c.get("/not-api")
+    assert state.last_api_request is None
+    r1 = c.get("/api/health")
+    assert r1.status_code == 200
+    assert "dedup_hits" in r1.json() and "classifications" in r1.json()
+    assert state.last_api_request is None
+    c.get("/api/health/")
     assert state.last_api_request is None
     c.get("/api/states")
     assert state.is_active()
