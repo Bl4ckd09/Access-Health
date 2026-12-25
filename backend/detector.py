@@ -23,20 +23,58 @@ class Detector:
     def __init__(self, state, store: IncidentStore) -> None:
         self.state = state          # AppState (httpx client + cameras)
         self.store = store
-        self.sem = asyncio.Semaphore(config.DETECT_CONCURRENCY)
+        self._sem_loop: asyncio.AbstractEventLoop | None = None
+        self.fetch_sem = asyncio.Semaphore(max(1, config.FETCH_CONCURRENCY))
+        self.redact_sem = asyncio.Semaphore(max(1, config.REDACT_CONCURRENCY))
+        self.vl_sem = asyncio.Semaphore(max(1, config.DETECT_CONCURRENCY))
+        self.sem = self.vl_sem      # alias kept for compatibility
         self.task: asyncio.Task | None = None
         self._stop = False
         self._cursor = 0            # rolling position into the camera universe
         self._last_frame_key: dict[str, tuple[str, tuple]] = {}  # camera_id -> (jpeg_sha256, classifier_key)
+        self._in_flight_cams: set[str] = set()
+        self.stage_stats: dict[str, float | int] = {
+            "fetch_s": 0.0, "fetch_n": 0,
+            "redact_s": 0.0, "redact_n": 0,
+            "vl_s": 0.0, "vl_n": 0,
+        }
+
+    def _ensure_sems(self) -> None:
+        loop = asyncio.get_running_loop()
+        if self._sem_loop is not loop:
+            self._sem_loop = loop
+            self.fetch_sem = asyncio.Semaphore(max(1, config.FETCH_CONCURRENCY))
+            self.redact_sem = asyncio.Semaphore(max(1, config.REDACT_CONCURRENCY))
+            self.vl_sem = asyncio.Semaphore(max(1, config.DETECT_CONCURRENCY))
+            self.sem = self.vl_sem
+
+    def timing_summary(self) -> dict:
+        s = self.stage_stats
+        return {
+            "fetch_avg_ms": round(1000.0 * s["fetch_s"] / s["fetch_n"], 1) if s["fetch_n"] else 0.0,
+            "redact_avg_ms": round(1000.0 * s["redact_s"] / s["redact_n"], 1) if s["redact_n"] else 0.0,
+            "vl_avg_ms": round(1000.0 * s["vl_s"] / s["vl_n"], 1) if s["vl_n"] else 0.0,
+            "fetch_n": int(s["fetch_n"]),
+            "redact_n": int(s["redact_n"]),
+            "vl_n": int(s["vl_n"]),
+        }
 
     async def _classify_one(self, cam: Camera) -> None:
-        async with self.sem:
-            if self._stop:
-                return
-            if self.store.is_fresh(cam.id, config.CLASSIFY_TTL_SECONDS):
-                return
+        self._ensure_sems()
+        if self._stop or cam.id in self._in_flight_cams:
+            return
+        if self.store.is_fresh(cam.id, config.CLASSIFY_TTL_SECONDS):
+            return
+        self._in_flight_cams.add(cam.id)
+        try:
             self.store.mark_attempt(cam.id)
-            img = await tfl.get_frame(self.state.client, cam)
+            async with self.fetch_sem:
+                if self._stop:
+                    return
+                t0 = time.monotonic()
+                img = await tfl.get_frame(self.state.client, cam)
+                self.stage_stats["fetch_s"] += time.monotonic() - t0
+                self.stage_stats["fetch_n"] += 1
             if not img:
                 self.store.record_failure(cam.id, "frame")
                 return
@@ -45,16 +83,30 @@ class Detector:
                 self.store.record_dedup_hit(cam.id)
                 return
             # Privacy: the vision model only ever sees the blurred frame, and no frame is written to disk.
-            red = await asyncio.to_thread(privacy.redact, img)
+            async with self.redact_sem:
+                if self._stop:
+                    return
+                t0 = time.monotonic()
+                red = await asyncio.to_thread(privacy.redact, img)
+                self.stage_stats["redact_s"] += time.monotonic() - t0
+                self.stage_stats["redact_n"] += 1
             if red is None:
                 self.store.record_failure(cam.id, "blur")
                 return  # fail closed: drop the frame
-            result = await vl.classify_frame(self.state.client, red[0])
+            async with self.vl_sem:
+                if self._stop:
+                    return
+                t0 = time.monotonic()
+                result = await vl.classify_frame(self.state.client, red[0])
+                self.stage_stats["vl_s"] += time.monotonic() - t0
+                self.stage_stats["vl_n"] += 1
             if not result:
                 self.store.record_failure(cam.id, "model")
                 return
             self.store.record(cam, result)
             self._last_frame_key[cam.id] = frame_key
+        finally:
+            self._in_flight_cams.discard(cam.id)
 
     def _next_batch(self, cams: list[Camera]) -> list[Camera]:
         """The next rolling window of SWEEP_BATCH cameras, wrapping around the universe."""
@@ -86,22 +138,21 @@ class Detector:
         return len(batch)
 
     async def run(self) -> None:
+        interval = config.effective_batch_interval()
         print(f"[detector] start: {len(self.state.available)} cameras on map, rolling "
-              f"{config.SWEEP_BATCH}/batch every {config.BATCH_INTERVAL_SECONDS}s, "
-              f"concurrency={config.DETECT_CONCURRENCY}, active window "
+              f"{config.SWEEP_BATCH}/batch every {interval}s, "
+              f"fetch={config.FETCH_CONCURRENCY} redact={config.REDACT_CONCURRENCY} "
+              f"vl={config.DETECT_CONCURRENCY}, active window "
               f"{config.ACTIVE_WINDOW_SECONDS:.0f}s, ttl {config.CLASSIFY_TTL_SECONDS:.0f}s")
         in_flight: set[asyncio.Task] = set()
         while not self._stop:
             if not self.state.is_active() or not self.state.available:
-                await asyncio.sleep(5)       # idle: no Nebius calls
+                await asyncio.sleep(5)       # idle: no model calls
                 continue
-            # Overlap batches: start a new one every BATCH_INTERVAL even while earlier ones
-            # still wait on the model. The semaphore caps calls in flight, and MAX_BATCHES_IN_FLIGHT
-            # stops a slow model from building a backlog. Start rate stays SWEEP_BATCH per interval.
             in_flight = {t for t in in_flight if not t.done()}
             if len(in_flight) < MAX_BATCHES_IN_FLIGHT:
                 in_flight.add(asyncio.create_task(self._timed_tick()))
-            await asyncio.sleep(config.BATCH_INTERVAL_SECONDS)
+            await asyncio.sleep(config.effective_batch_interval())
         for t in in_flight:
             t.cancel()
 
@@ -113,8 +164,10 @@ class Detector:
             print(f"[detector] batch error: {e}")
             return
         if n:
-            print(f"[detector] batch ({n} cams) in {time.monotonic() - t0:.0f}s | "
-                  f"cursor={self._cursor}/{len(self.state.available)} "
+            ts = self.timing_summary()
+            print(f"[detector] batch ({n} cams) in {time.monotonic() - t0:.1f}s | "
+                  f"fetch={ts['fetch_avg_ms']}ms redact={ts['redact_avg_ms']}ms vl={ts['vl_avg_ms']}ms | "
+                  f"dedup={self.store.dedup_hits} cursor={self._cursor}/{len(self.state.available)} "
                   f"scanned={self.store.scanned_count()} incidents={len(self.store.incidents())}")
 
     def start(self) -> None:

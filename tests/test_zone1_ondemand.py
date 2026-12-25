@@ -227,7 +227,7 @@ def test_api_get_marks_active_but_not_other_paths():
     assert state.last_api_request is None
     r1 = c.get("/api/health")
     assert r1.status_code == 200
-    assert "dedup_hits" in r1.json() and "classifications" in r1.json()
+    assert "dedup_hits" in r1.json() and "classifications" in r1.json() and "sweep_timing" in r1.json()
     assert state.last_api_request is None
     c.get("/api/health/")
     assert state.last_api_request is None
@@ -325,3 +325,52 @@ def test_visible_label_within_limit_or_in_replay(monkeypatch, replay, age_minute
     assert s.incidents() == [label]
     assert s.category_map() == {"c1": "roadworks"}
     assert s.stale_hidden_count() == 0
+
+
+def test_effective_batch_interval_nebius_vs_vllm(monkeypatch):
+    monkeypatch.delenv("AEGIS_BATCH_INTERVAL", raising=False)
+    monkeypatch.setattr(config, "BATCH_INTERVAL_SECONDS", 12.0)
+    monkeypatch.setattr(config, "VL_OPENAI_URL", "https://api.tokenfactory.nebius.com/v1")
+    assert config.is_nebius_vl()
+    assert config.effective_batch_interval() == 12.0
+    monkeypatch.setattr(config, "VL_OPENAI_URL", "https://cursorhackathon--aegis-vllm-serve.us-east.modal.run/v1")
+    assert not config.is_nebius_vl()
+    assert config.effective_batch_interval() == 1.0
+    monkeypatch.setenv("AEGIS_BATCH_INTERVAL", "5")
+    monkeypatch.setattr(config, "BATCH_INTERVAL_SECONDS", 5.0)
+    assert config.effective_batch_interval() == 5.0
+
+
+def test_stage_timings_and_inflight_dedup(rig, monkeypatch):
+    make, _ = rig
+    gate = asyncio.Event()
+    calls = 0
+
+    async def slow_classify(_client, _img):
+        nonlocal calls
+        calls += 1
+        await gate.wait()
+        return {"category": "clear", "confidence": 0.9, "description": "ok"}
+
+    monkeypatch.setattr(vl, "classify_frame", slow_classify)
+    _, det = make(active=True, n=1)
+    c0 = det.state.available[0]
+
+    async def run_overlap():
+        t1 = asyncio.create_task(det._classify_one(c0))
+        await asyncio.sleep(0.05)
+        t2 = asyncio.create_task(det._classify_one(c0))
+        gate.set()
+        await asyncio.gather(t1, t2)
+
+    asyncio.run(run_overlap())
+    assert calls == 1
+    ts = det.timing_summary()
+    assert ts["fetch_n"] == 1 and ts["redact_n"] == 1 and ts["vl_n"] == 1
+    assert ts["vl_avg_ms"] >= 0.0
+
+
+def test_modal_vllm_caps_max_containers():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parent.parent / "modal_vllm.py").read_text()
+    assert 'max_containers=int(os.environ.get("AEGIS_VLLM_MAX_CONTAINERS", "1"))' in src

@@ -29,6 +29,9 @@ VL_MODEL = os.environ.get("AEGIS_VL_MODEL", "qwen4-a3b")   # self-hosted on Moda
 BRIEFING_MODEL = "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B"
 NEBIUS = "https://api.tokenfactory.nebius.com/v1"
 
+VL_URL = os.environ.get("AEGIS_VL_URL", "https://cursorhackathon--aegis-vllm-serve.us-east.modal.run/v1")
+IS_NEBIUS_VL = "nebius.com" in VL_URL.lower()
+
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install_from_requirements("requirements.txt")
@@ -36,19 +39,20 @@ image = (
         "AEGIS_DATA_DIR": "/data",
         "AEGIS_BBOX": "51.450,-0.270,51.572,0.005",   # approx. TfL Zones 1-2 (lat_min,lon_min,lat_max,lon_max)
         "AEGIS_RIPPLE_RADIUS": "4500",
-        "AEGIS_VL_OPENAI_URL": os.environ.get("AEGIS_VL_URL", "https://cursorhackathon--aegis-vllm-serve.us-east.modal.run/v1"),
+        "AEGIS_VL_OPENAI_URL": VL_URL,
         "AEGIS_VL_REASONING_EFFORT": "low",
         "AEGIS_VL_TIMEOUT": "600",   # first call after idle waits for the GPU to boot (~4-8 min)
         "AEGIS_VL_MODEL": VL_MODEL,
         "AEGIS_BRIEFING_URL": NEBIUS,
         "AEGIS_BRIEFING_MODEL": BRIEFING_MODEL,
         "AEGIS_BRIEFING_MAX_TOKENS": "1500",
-        # No camera cap: the map shows every Zone 1 camera. The sweep still
-        # classifies 8 at a time, so the rate limit does not grow with the map.
-        "AEGIS_SWEEP_BATCH": "11",  # 11 per 12 s = 55 RPM, under Token Factory's 60 RPM baseline
-        "AEGIS_BATCH_INTERVAL": "12",
+        # Apply the 12s 60-RPM throttle only for Nebius; self-hosted vLLM bursts at 8 VLM / 1 redact worker.
+        "AEGIS_SWEEP_BATCH": "11" if IS_NEBIUS_VL else "16",
+        "AEGIS_BATCH_INTERVAL": "12" if IS_NEBIUS_VL else "1",
         "AEGIS_DAILY_CALL_CAP": "6000",  # ~$1-3/day at most (Sun, 2026-12-09)
-        "AEGIS_CONCURRENCY": "11",  # one batch in flight at once; 11 per 12 s stays under 60 RPM
+        "AEGIS_CONCURRENCY": "11" if IS_NEBIUS_VL else "8",
+        "AEGIS_FETCH_CONCURRENCY": "8",
+        "AEGIS_REDACT_CONCURRENCY": "1",
         "AEGIS_UI_REV": "esri-dark",
     })
     .add_local_dir("backend", remote_path="/root/backend")

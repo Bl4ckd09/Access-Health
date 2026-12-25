@@ -189,6 +189,7 @@ async def health():
         "sweeps": state.store.sweeps,
         "classifications": state.store.classifications,
         "dedup_hits": state.store.dedup_hits,
+        "sweep_timing": state.detector.timing_summary() if state.detector else {},
         "incidents": len(state.store.incidents()),
         "last_scan_at": state.store.last_scan_at,
         "replay_mode": config.REPLAY_MODE,
