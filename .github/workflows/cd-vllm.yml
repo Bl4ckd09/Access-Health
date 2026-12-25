@@ -1,0 +1,41 @@
+name: CD (Modal vLLM - manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gpu:
+        description: "Modal GPU type"
+        required: false
+        default: "H100"
+      max_containers:
+        description: "Max H100 containers"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-modal-vllm
+  cancel-in-progress: false
+
+jobs:
+  deploy-vllm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pre-deploy syntax check
+        run: python -m compileall -q modal_vllm.py
+      - name: Install Modal CLI
+        run: pip install modal
+      - name: Deploy aegis-vllm to Modal (main)
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          AEGIS_VLLM_GPU: ${{ inputs.gpu }}
+          AEGIS_VLLM_MAX_CONTAINERS: ${{ inputs.max_containers }}
+        run: modal deploy modal_vllm.py --env main

@@ -22,12 +22,13 @@ import subprocess
 
 import modal
 
-MODEL = os.environ.get("AEGIS_VLLM_MODEL", "nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-FP8")
-SERVED_NAME = os.environ.get("AEGIS_VLLM_SERVED", "nemotron-nano-vl")   # default identical to hp-15
+MODEL = os.environ.get("AEGIS_VLLM_MODEL", "Qwen/Qwen4-35B-A3B-FP8")
+SERVED_NAME = os.environ.get("AEGIS_VLLM_SERVED", "qwen4-a3b")
+IMAGE = os.environ.get("AEGIS_VLLM_IMAGE", "qwen4")
 PORT = 8000
 
-# Mirror the hp-15 install: CUDA 13 / Ubuntu 24.04 / py3.12, torch cu130, then vLLM nightly cu130.
-if os.environ.get("AEGIS_VLLM_IMAGE") == "qwen4":
+# Default image is Qwen4 (production); pass AEGIS_VLLM_IMAGE=cuda13 for the Spark-parity Nemotron stack.
+if IMAGE == "qwen4":
     # Official vLLM image for Qwen4 (needs vLLM >= 0.36, unreleased as of 2026-12-10).
     # Modal looks for `python` on PATH; the vLLM image only ships python3.
     image = (
@@ -36,7 +37,7 @@ if os.environ.get("AEGIS_VLLM_IMAGE") == "qwen4":
         .entrypoint([])
         .env({"HF_HUB_ENABLE_HF_TRANSFER": "0"})
     )
-elif os.environ.get("AEGIS_VLLM_IMAGE") == "nightly":
+elif IMAGE == "nightly":
     # For checkpoints newer than the latest vLLM/Transformers releases (e.g. qwen4_moe, Dec 2026).
     image = (
         modal.Image.debian_slim(python_version="3.12")
@@ -45,7 +46,7 @@ elif os.environ.get("AEGIS_VLLM_IMAGE") == "nightly":
         .pip_install("git+https://github.com/huggingface/transformers.git", "huggingface_hub[hf_transfer]")
         .env({"HF_HUB_ENABLE_HF_TRANSFER": "1"})
     )
-elif os.environ.get("AEGIS_VLLM_IMAGE") == "pypi":
+elif IMAGE == "pypi":
     # Docker-Hub-free build (Modal's own base + PyPI vLLM, CUDA bundled in the wheels).
     # Used when Docker Hub rate-limits the nvidia/cuda pull. Not the Spark-parity stack.
     image = (
@@ -64,7 +65,7 @@ else:
 
 # The container re-imports this file without the deploy shell's env vars, so bake the choice into the
 # image; otherwise the server silently falls back to the default model.
-EXTRA_FLAGS = os.environ.get("AEGIS_VLLM_EXTRA", "")   # e.g. "--reasoning-parser qwen4"
+EXTRA_FLAGS = os.environ.get("AEGIS_VLLM_EXTRA", "--reasoning-parser qwen4")
 image = image.env({"AEGIS_VLLM_MODEL": MODEL, "AEGIS_VLLM_SERVED": SERVED_NAME, "AEGIS_VLLM_EXTRA": EXTRA_FLAGS})
 app = modal.App("aegis-vllm")
 # Persist the ~12GB FP8 weights across cold starts so only the first run downloads them.
@@ -76,7 +77,7 @@ hf_cache = modal.Volume.from_name("aegis-hf-cache", create_if_missing=True)
     gpu=os.environ.get("AEGIS_VLLM_GPU", "H100"),   # H100 = native FP8 like the Spark; L4 (Ada) also runs FP8 and is ~6x cheaper
     volumes={"/root/.cache/huggingface": hf_cache},
     secrets=[modal.Secret.from_name("aegis-vllm-key")],   # VLLM_API_KEY: the endpoint is public, so require a key
-    memory=int(os.environ.get("AEGIS_VLLM_MEMORY", "16384")),   # Qwen4 keeps a ~20 GB N-gram table in host RAM
+    memory=int(os.environ.get("AEGIS_VLLM_MEMORY", "65536")),   # Qwen4 keeps a ~20 GB N-gram table (~80 GiB peak RSS)
     timeout=60 * 60,
     scaledown_window=300,            # stay warm 5 min after last request (avoids re-cold-start)
     max_containers=int(os.environ.get("AEGIS_VLLM_MAX_CONTAINERS", "1")),  # cap at 1 H100 during bursts

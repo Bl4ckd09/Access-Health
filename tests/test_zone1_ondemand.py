@@ -374,3 +374,7 @@ def test_modal_vllm_caps_max_containers():
     from pathlib import Path
     src = (Path(__file__).resolve().parent.parent / "modal_vllm.py").read_text()
     assert 'max_containers=int(os.environ.get("AEGIS_VLLM_MAX_CONTAINERS", "1"))' in src
+    assert 'os.environ.get("AEGIS_VLLM_MODEL", "Qwen/Qwen4-35B-A3B-FP8")' in src
+    assert 'os.environ.get("AEGIS_VLLM_SERVED", "qwen4-a3b")' in src
+    assert 'os.environ.get("AEGIS_VLLM_IMAGE", "qwen4")' in src
+    assert 'os.environ.get("AEGIS_VLLM_MEMORY", "65536")' in src
