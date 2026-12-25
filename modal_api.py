@@ -19,6 +19,7 @@ Override the vision model at deploy time: AEGIS_VL_MODEL=<model> modal deploy mo
 Do not deploy modal_vllm.py or modal_ripple.py for this cut.
 """
 import os
+from urllib.parse import urlparse
 
 import modal
 
@@ -30,7 +31,8 @@ BRIEFING_MODEL = "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B"
 NEBIUS = "https://api.tokenfactory.nebius.com/v1"
 
 VL_URL = os.environ.get("AEGIS_VL_URL", "https://cursorhackathon--aegis-vllm-serve.us-east.modal.run/v1")
-IS_NEBIUS_VL = "nebius.com" in VL_URL.lower()
+_VL_HOST = (urlparse(VL_URL).hostname or "").lower()
+IS_NEBIUS_VL = _VL_HOST == "nebius.com" or _VL_HOST.endswith(".nebius.com")
 
 image = (
     modal.Image.debian_slim(python_version="3.12")

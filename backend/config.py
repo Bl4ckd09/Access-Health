@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 # --- Perception VLM (the detector) ---
 # OpenAI-compatible serving only (vLLM / llama.cpp / any /v1 server). The VL model is
@@ -60,7 +61,8 @@ VL_TIMEOUT_SECONDS = float(os.environ.get("AEGIS_VL_TIMEOUT", "120"))
 
 def is_nebius_vl() -> bool:
     """True when vision calls target Nebius Token Factory (60 RPM baseline)."""
-    return "nebius.com" in VL_OPENAI_URL.lower()
+    host = (urlparse(VL_OPENAI_URL).hostname or "").lower()
+    return host == "nebius.com" or host.endswith(".nebius.com")
 
 
 def effective_batch_interval() -> float:
