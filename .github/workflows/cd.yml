@@ -1,14 +1,16 @@
 name: CD (Modal API)
 
 on:
-  push:
+  # Deploy only after CI passes on zone2-live. workflow_run has no paths
+  # filter, so the scope job below re-applies the old push path list
+  # (modal_api.py, backend/**, frontend/**, requirements.txt,
+  # .github/workflows/cd.yml) to the CI-tested head commit.
+  # The branches filter matches the CI run's head branch, so CI runs for
+  # pull requests (head branch is the PR branch) do not trigger a deploy.
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [zone2-live]
-    paths:
-      - modal_api.py
-      - backend/**
-      - frontend/**
-      - requirements.txt
-      - .github/workflows/cd.yml
   workflow_dispatch:
 
 permissions:
@@ -19,11 +21,75 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  scope:
+    # Manual dispatch always deploys. A workflow_run deploy requires the
+    # triggering CI run to be a successful push run on zone2-live; the
+    # event/head_branch checks also stop a pull-request CI run from
+    # deploying even if its head branch were named zone2-live.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'zone2-live')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.scope.outputs.deploy }}
+    steps:
+      # Check out exactly the commit CI tested, not the current tip of
+      # zone2-live. For workflow_dispatch, github.sha is the dispatched
+      # commit. fetch-depth: 2 makes the head commit's parent available
+      # for the diff below.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+      - name: Check whether this commit touches deploy paths
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "Manual dispatch: deploying without the path check."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git rev-parse --verify --quiet 'HEAD^1' > /dev/null; then
+            # For a merge commit, HEAD^1 is the previous zone2-live tip, so
+            # this diff covers the whole merged pull request. For a direct
+            # push it covers only the head commit (see PR notes).
+            # --no-renames lists a file moved out of a deploy path under
+            # its old name too, so removals still trigger a deploy.
+            files="$(git diff --name-only --no-renames 'HEAD^1' HEAD)"
+          else
+            echo "Head commit has no parent; treating it as in scope."
+            files="$(git ls-tree -r --name-only HEAD)"
+          fi
+          echo "Files changed in the CI-tested head commit:"
+          printf '%s\n' "$files"
+          if printf '%s\n' "$files" | grep -Eq '^(modal_api\.py|requirements\.txt|\.github/workflows/cd\.yml)$|^(backend|frontend)/'; then
+            echo "Deploy paths touched: deploying."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No deploy paths touched: skipping deploy."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
   deploy-api:
+    needs: scope
+    if: >-
+      needs.scope.outputs.deploy == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'zone2-live'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Deploy exactly the commit CI tested (see scope job). For
+      # workflow_dispatch this is the dispatched commit.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
