@@ -94,11 +94,18 @@ class IncidentStore:
             print(f"[store] jsonl append failed: {e}")
 
     def record_dedup_hit(self, camera_id: str) -> None:
-        """Advance only the local poll deadline for an unchanged frame.
-        Does not mutate first_seen, last_classified, or last_checked."""
+        """Record a successful check of an unchanged frame.
+
+        Advances last_checked so the camera is not aged out as stale, while
+        leaving first_seen and last_classified unchanged. Also advances the
+        local poll deadline. A missing state is left alone."""
         self.dedup_hits += 1
         self.failures.pop(camera_id, None)
         self._checked_mono[camera_id] = time.monotonic()
+        st = self.states.get(camera_id)
+        if st is not None:
+            st["last_checked"] = _now_iso()
+            self.dirty = True
 
     def is_fresh(self, camera_id: str, ttl: float) -> bool:
         """True if this camera was classified or dedup-checked less than ttl seconds ago."""

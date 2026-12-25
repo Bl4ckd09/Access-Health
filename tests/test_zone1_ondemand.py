@@ -130,11 +130,15 @@ def test_dedup_skips_blur_and_vlm_on_identical_bytes_past_ttl(rig, monkeypatch):
     assert nebius.call_count == 1
     assert det.store.dedup_hits == 0
 
+    # Rig mock classifies as "clear"; use an incident category so staleness is observable.
+    det.store.states["C0"]["category"] = "roadworks"
     before = dict(det.store.states["C0"])
     # Age past both TTL (600s) and STALE_AFTER_SECONDS (1800s)
     det.store._classified_mono["C0"] -= 1900
     det.store.states["C0"] = _aged(before, 40)
     aged_snapshot = dict(det.store.states["C0"])
+    assert det.store.incidents() == []
+    assert det.store.category_map() == {}
 
     redact_spy = AsyncMock()
     def _fail_if_called(_img):
@@ -148,9 +152,14 @@ def test_dedup_skips_blur_and_vlm_on_identical_bytes_past_ttl(rig, monkeypatch):
     assert det.store.dedup_hits == 1
     assert det.store.states["C0"]["first_seen"] == aged_snapshot["first_seen"]
     assert det.store.states["C0"]["last_classified"] == aged_snapshot["last_classified"]
-    assert det.store.states["C0"]["last_checked"] == aged_snapshot["last_checked"]
+    assert det.store.states["C0"]["last_checked"] > aged_snapshot["last_checked"]
+    assert [s["camera_id"] for s in det.store.incidents()] == ["C0"]
+    assert det.store.category_map() == {"C0": "roadworks"}
     # Poll deadline advanced: immediate next tick does not re-fetch
     assert asyncio.run(det.tick()) == 0
+    # Dedup hits keep the incident visible past STALE_AFTER_SECONDS
+    assert [s["camera_id"] for s in det.store.incidents()] == ["C0"]
+    assert det.store.category_map() == {"C0": "roadworks"}
 
 
 def test_dedup_misses_on_changed_bytes_or_classifier_config(rig, monkeypatch):
