@@ -1,0 +1,49 @@
+name: CD (Modal API)
+
+on:
+  push:
+    branches: [zone2-live]
+    paths:
+      - modal_api.py
+      - backend/**
+      - frontend/**
+      - requirements.txt
+      - .github/workflows/cd.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-modal-api
+  cancel-in-progress: false
+
+jobs:
+  deploy-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pre-deploy syntax checks
+        run: |
+          python -m compileall -q backend modal_api.py
+          node --check frontend/app.js
+      # ledger/ tests are stdlib-only, so they are a real blocking gate:
+      # a failing ledger test stops this job before any deploy step runs.
+      - name: Install pytest
+        run: pip install pytest
+      - name: Run ledger tests
+        run: python -m pytest ledger/tests -q
+      - name: Install Modal CLI
+        run: pip install modal
+      - name: Deploy aegis-api to Modal (main)
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: modal deploy modal_api.py --env main
