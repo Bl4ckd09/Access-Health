@@ -24,17 +24,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # Compile-only for the GPU/Modal pipeline: backend/scripts import
-      # osmnx, opencv and Modal/vLLM services that CI cannot provide, so
-      # requirements.txt is deliberately not installed and tests/ (which
-      # imports backend.detector/ripple) does not run here.
       - name: Compile Python sources
         run: python -m compileall -q backend scripts tests ledger modal_api.py modal_ripple.py modal_vllm.py
       # frontend/ is static (no package.json); syntax-check its only script.
       - name: Syntax-check frontend script
         run: node --check frontend/app.js
-      # ledger/ tests are stdlib-only, so they are a real blocking gate.
-      - name: Install pytest
-        run: pip install pytest
+      - name: Install CPU test dependencies
+        run: python -m pip install pytest -r requirements.txt
+      - name: Run backend tests
+        run: python -m pytest tests -q
       - name: Run ledger tests
         run: python -m pytest ledger/tests -q
